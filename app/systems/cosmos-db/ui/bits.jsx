@@ -1,0 +1,104 @@
+'use client'
+
+import { useId } from 'react'
+import styles from './simulator.module.css'
+
+/** Class names from the CSS module: cx('card', isHot && 'state-hot'). */
+export const cx = (...names) => names.filter(Boolean).map((name) => styles[name] ?? name).join(' ')
+
+/** Text from the engine, where `backticks` mark code. */
+export function Rich({ text }) {
+  return String(text).split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))
+}
+
+/** "?" bubble: shows on hover or keyboard focus, so labels stay short. */
+export function Tip({ text, about }) {
+  const id = useId()
+  return (
+    <span
+      className={cx('tip')}
+      tabIndex={0}
+      aria-label={`More info about ${about}`}
+      aria-describedby={id}
+      onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur() }}
+    >
+      ?
+      <span className={cx('tip-text')} id={id} role="tooltip">{text}</span>
+    </span>
+  )
+}
+
+/**
+ * WAI-ARIA tabs (arrow keys, Home and End). Controlled: the parent holds the selected id.
+ * tabs: [{ id, label, content }]
+ */
+export function Tabs({ label, tabs, selected, onSelect }) {
+  const base = useId()
+  const tabId = (id) => `${base}-tab-${id}`
+  const panelId = (id) => `${base}-panel-${id}`
+
+  function onKeyDown(event, index) {
+    const moves = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }
+    if (!(event.key in moves)) return
+    event.preventDefault()
+    const next = tabs[(moves[event.key] + tabs.length) % tabs.length]
+    onSelect(next.id)
+    document.getElementById(tabId(next.id))?.focus()
+  }
+
+  return (
+    <>
+      <div className={cx('tabs')} role="tablist" aria-label={label}>
+        {tabs.map((tab, index) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={tabId(tab.id)}
+            aria-controls={panelId(tab.id)}
+            aria-selected={tab.id === selected}
+            tabIndex={tab.id === selected ? 0 : -1}
+            onClick={() => onSelect(tab.id)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {tabs.map((tab) => (
+        <section key={tab.id} role="tabpanel" id={panelId(tab.id)} aria-labelledby={tabId(tab.id)} hidden={tab.id !== selected}>
+          {tab.content}
+        </section>
+      ))}
+    </>
+  )
+}
+
+const WRAP_CELL_AT = 18
+
+/** table: { caption, columns, rows: [[cell]], rowClasses? } */
+export function DataTable({ table }) {
+  return (
+    <div className={cx('table-wrap')}>
+      <table>
+        <caption>{table.caption}</caption>
+        <thead>
+          <tr>{table.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row, i) => (
+            <tr key={i} className={cx(table.rowClasses?.[i])}>
+              {row.map((value, j) => (
+                <td key={j} className={String(value).length > WRAP_CELL_AT ? cx('wrap') : undefined}>{value}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function Badge({ tone, children }) {
+  return <span className={cx('badge', tone)}>{children}</span>
+}
