@@ -82,3 +82,23 @@ Decision 10 used hashes so the simulator would keep its state across tabs. Route
 
 Costs: each system needs one small folder per tab, and the bare system address redirects to the first tab. In the static build that redirect runs in the browser, so it needs JavaScript. Old hash links such as `#concepts` now just open the Simulator.
 
+## 14. The Kafka engine is immutable (2026-12-26)
+
+Kafka is written from scratch, so it uses the shape the architecture document kept for that case instead of copying the Cosmos DB engine (decision 8). Every operation takes a cluster and returns a new one; nothing is changed in place.
+
+A cluster is small (brokers, topics, partitions and their replicas), so copying it costs nothing visible. Each log entry keeps the cluster as it was after that step, so going back to an earlier state can be added without changing the engine. If messages and offsets are added later and grow large, this may need revisiting.
+
+## 15. Every system's pages look and behave the same (2026-12-26)
+
+The Concepts and Accuracy tabs were copied into Kafka from Cosmos DB, which would let them drift apart. They are now `ConceptsDoc` and `AccuracyDoc` in `components/DocParts.jsx`, beside `SourcesDoc`, and each system's page only passes in its data. The rendered Cosmos DB pages did not change.
+
+Simulators follow one layout too: setup card, then operations | stage | "What just happened" and "Log" tabs, with the same explanation shape and log behaviour. For now each simulator keeps its own copy of `bits.jsx` and of the shared CSS sections, because moving them out would change Cosmos DB's simulator code with nothing visible to gain. Once a third simulator needs them, move them to a shared folder (decision 4).
+
+## 16. Kafka logs are append-only and shared between saved states (2026-12-26)
+
+Timed runs can write hundreds of thousands of records, and every log entry keeps the cluster after its step (decision 14). Copying each partition's records on every write would make that slow and large.
+
+A log is now `{ records, length }`. Because a log only grows, all saved states of a partition share one array, and each sees only its first `length` records. Appending to the newest state pushes onto the shared array, which older states cannot see; appending to an older state copies its part first. No saved state ever changes, so decision 14 still holds. A heavy 10-minute run (4 producers at 200 records/s, 8 consumers) takes about 0.1 s.
+
+Settings such as rates and batch sizes are applied without a log entry, like the Cosmos DB cost settings, so typing a number does not flood the log.
+

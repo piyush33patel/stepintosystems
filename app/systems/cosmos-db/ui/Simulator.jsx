@@ -5,6 +5,7 @@
 // React state, which re-renders the page from the collection as it is now.
 
 import { useState } from 'react'
+import { useConfirm } from '@/components/ConfirmDialog'
 import * as S from '../engine/index.js'
 import { cx } from './bits.jsx'
 import Controls from './Controls.jsx'
@@ -28,6 +29,7 @@ export default function Simulator() {
   const [insightTab, setInsightTab] = useState('explain')
   const [setup, setSetup] = useState({ shardKey: 'courseName', ru: '40000' })
   const [scaleRu, setScaleRu] = useState('')
+  const [confirm, confirmDialog] = useConfirm()
   const { coll } = sim
 
   /** Add entries to the log; `show` picks which one the explanation panel displays. */
@@ -73,9 +75,11 @@ export default function Simulator() {
     ], { show: 0 })
   }
 
-  function onStartOver() {
-    if (coll.docCount > 0 && !window.confirm('Start over? The collection, its documents and the log are cleared.')) return
-    setSim({ ...EMPTY, session: sim.session + 1 })
+  async function onStartOver() {
+    if (coll.docCount > 0 && !(await confirm({
+      title: 'Start over?', message: 'The collection, its documents and the log are cleared.', confirmLabel: 'Start over', danger: true,
+    }))) return
+    setSim((s) => ({ ...EMPTY, session: s.session + 1 }))
     setView({ logical: true, indexes: false })
     setInsightTab('explain')
   }
@@ -133,6 +137,7 @@ export default function Simulator() {
 
   return (
     <div className={cx('sim')}>
+      {confirmDialog}
       {/* One card: collection setup on top, its stats and hash space below. The page header already names the system. */}
       <Overview coll={coll} current={sim.current}>
         {!coll ? (

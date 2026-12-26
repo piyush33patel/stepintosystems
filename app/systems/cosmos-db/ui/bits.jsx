@@ -1,6 +1,7 @@
 'use client'
 
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import styles from './simulator.module.css'
 
 /** Class names from the CSS module: cx('card', isHot && 'state-hot'). */
@@ -11,19 +12,67 @@ export function Rich({ text }) {
   return String(text).split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))
 }
 
-/** "?" bubble: shows on hover or keyboard focus, so labels stay short. */
+/**
+ * "?" bubble: shows on hover or keyboard focus, so labels stay short.
+ * The bubble is rendered into document.body (a portal) and placed with position: fixed from the
+ * icon's screen position. Inside the panel it would be clipped by overflow: auto and painted under
+ * the stage, because the sticky panel is its own stacking context. It flips above the icon near
+ * the bottom of the window and is kept inside the window's left and right edges.
+ * Screen readers get the text from a hidden copy next to the icon (aria-describedby).
+ */
 export function Tip({ text, about }) {
   const id = useId()
+  const anchor = useRef(null)
+  const bubble = useRef(null)
+  const [open, setOpen] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    const place = () => {
+      const icon = anchor.current?.getBoundingClientRect()
+      const box = bubble.current
+      if (!icon || !box) return
+      const gap = 6
+      const margin = 8
+      const width = box.offsetWidth
+      const height = box.offsetHeight
+      const viewWidth = document.documentElement.clientWidth
+      const viewHeight = window.innerHeight
+      const left = Math.max(margin, Math.min(icon.left, viewWidth - width - margin))
+      const below = icon.bottom + gap
+      const above = icon.top - gap - height
+      const top = below + height > viewHeight - margin && above >= margin ? above : below
+      box.style.left = `${left}px`
+      box.style.top = `${top}px`
+    }
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [open])
+
   return (
     <span
+      ref={anchor}
       className={cx('tip')}
       tabIndex={0}
       aria-label={`More info about ${about}`}
       aria-describedby={id}
-      onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur() }}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => { if (document.activeElement !== anchor.current) setOpen(false) }}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      onKeyDown={(event) => { if (event.key === 'Escape') { setOpen(false); event.currentTarget.blur() } }}
     >
       ?
-      <span className={cx('tip-text')} id={id} role="tooltip">{text}</span>
+      <span className={cx('sr-only')} id={id}>{text}</span>
+      {open && createPortal(
+        <span ref={bubble} className={cx('tip-text')} aria-hidden="true">{text}</span>,
+        document.body,
+      )}
     </span>
   )
 }

@@ -40,7 +40,13 @@ The simulator is the one tab that is not rendered by its route. `SystemLayout` t
 
 Links within a page, like the concepts list, scroll smoothly (`scroll-behavior: smooth` in `app/globals.css`, off for people who ask for reduced motion). The `data-scroll-behavior="smooth"` attribute on `<html>` tells Next to turn this off during route changes, so switching tabs still jumps straight to the top.
 
-Reading tabs (Concepts, Accuracy, Sources) are built from `components/DocParts.jsx`: `DocHead` (count line, title, intro), `Text` (backticks become code), `DocLink`, `SourceChips`, and `SourcesDoc` (the whole Sources tab). Their styles are the `.doc` rules in `globals.css`, so a new system's reading tabs look the same without new CSS. Links to official docs open in a new tab, so the simulator keeps its state.
+Reading tabs (Concepts, Accuracy, Sources) are whole components in `components/DocParts.jsx`: `ConceptsDoc`, `AccuracyDoc` and `SourcesDoc`. Each system's tab page only passes in its own `concepts.js`, `rules.js` and `sources.js`, so the tabs cannot drift apart between systems. The file also has the smaller parts they are made of: `DocHead` (count line, title, intro), `Text` (backticks become code), `DocLink` and `SourceChips`. Their styles are the `.doc` rules in `globals.css`, so a new system's reading tabs look the same without new CSS. Links to official docs open in a new tab, so the simulator keeps its state.
+
+The Concepts tab's "On this tab" list is the one client part, `components/ConceptToc.jsx`. It marks the concept being read with `aria-current`. A click on an entry or a card selects that concept and keeps it selected, even near the bottom of the page where the card cannot scroll to the top. Scrolling with the wheel, touch, keys or the scrollbar then hands the selection back to the scroll position.
+
+A system can set up its simulator for each concept. Kafka does: `setups.js` lists, per concept id, the engine steps that build what the concept's "Try it" needs, what to pre-fill and what to do next. `ConceptsDoc` takes the ids as `setups` and adds `?try=<id>` to those concepts' "Open simulator" links. The simulator reads the parameter in a small component inside its own `Suspense` (so the rest still prerenders), confirms before replacing a cluster that has topics, runs the steps through `engine/setup.js` (the same engine calls and explanations as the buttons, each one logged), shows a banner with the next step, and removes the parameter with `history.replaceState` so Back or a reload does not run it again. `engine.test.js` runs every setup and checks the outcome each next step promises. Systems that pass no `setups` (Cosmos DB) keep plain links.
+
+Confirmations use `components/ConfirmDialog.jsx`, never `window.confirm`: `const [confirm, confirmDialog] = useConfirm()`, then `if (!(await confirm({ title, message, confirmLabel, danger })))`. It is a native `<dialog>` opened with `showModal()`, so it sits above everything, makes the page behind it inert, closes on Escape or a backdrop click, and starts on Cancel. Styles are `.confirm-dialog` in `globals.css`, so both simulators share it.
 
 ## Light and dark
 
@@ -89,6 +95,18 @@ The log can replay an explanation, but not an earlier state of the collection. S
 Each documented rule in `rules.js` names the `sources.js` entries behind it. Everything else the simulator does is listed there as a simplification, and the Accuracy tab shows both lists.
 
 Each concept in `concepts.js` also names its sources. A statement the checked docs do not cover goes in the concept's `assumed` field and is shown as "Not checked".
+
+## Simulators share one layout
+
+Every simulator has the same frame: a setup card with stats on top, then a workspace of three columns: operations in tabs, the stage, and the "What just happened" and "Log" tabs. Explanations have the same shape everywhere (`{ title, steps, notes, tables }`, shown under a kind label), and the log replays them, newest first. Each system keeps its own copy of `ui/bits.jsx` and of the shared sections of its CSS module; the Kafka module says which rules are shared. See decision 15.
+
+### How the Kafka engine works
+
+Kafka's engine never changes a cluster: each operation returns `{ ok, cluster, ... }` with a new cluster that shares unchanged parts with the old one (decision 14). `cluster.js` holds brokers, topics, replica placement, broker failure and leader election; `producers.js` and `consumers.js` hold clients, partitioning, groups, assignment strategies, rebalances and offsets; `murmur2.js` is Kafka's key hash; `traffic.js` lets simulated time pass (producers send at their rates, consumers poll and process batches at theirs, and slow batches or expired sessions trigger rebalances); `explain.js`, `explain-clients.js` and `explain-traffic.js` turn results into views. Each log entry keeps the cluster after its step.
+
+A partition's log is `{ records, length }`. Logs only grow, so every saved state shares one records array and sees only its first `length` records; appending to the newest state pushes onto that array, and appending to an older one copies it first (decision 16). Read records with `readLog`, never `log.records` directly.
+
+Rates and batch sizes change with `configureProducer`, `configureConsumer` and `configureGroup`. The UI applies them without a log entry, as Cosmos DB does with its cost settings.
 
 ## The first design, kept for reference
 

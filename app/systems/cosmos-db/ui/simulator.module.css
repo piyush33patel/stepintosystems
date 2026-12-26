@@ -61,12 +61,12 @@
 }
 .tip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .tip-text {
-  display: none; position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: max-content; max-width: 260px;
-  padding: 8px 10px; border-radius: var(--radius-sm); background: var(--text); color: var(--surface);
+  display: block; position: fixed; left: 0; top: 0; z-index: 1000; width: max-content; max-width: min(260px, calc(100vw - 16px));
+  padding: 8px 10px; border-radius: 7px; background: var(--text); color: var(--surface);
   font-size: 0.76rem; font-weight: 400; line-height: 1.4; text-transform: none; letter-spacing: 0; cursor: default;
+  white-space: normal; overflow-wrap: anywhere; text-align: left;
   box-shadow: 0 6px 16px rgb(20 40 32 / 0.2);
 }
-.tip:hover .tip-text, .tip:focus .tip-text { display: block; }
 .cost-title { margin-bottom: 10px; }
 .empty { color: var(--muted); margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
