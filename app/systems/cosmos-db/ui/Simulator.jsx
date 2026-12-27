@@ -10,7 +10,7 @@ import * as S from '../engine/index.js'
 import { cx } from './bits.jsx'
 import Controls from './Controls.jsx'
 import Insight from './Insight.jsx'
-import { COMPACT_AT, Overview, PartitionGrid } from './Partitions.jsx'
+import { Overview, PartitionList } from './Partitions.jsx'
 
 const MAX_LOG = 200
 const SHARD_KEYS = [
@@ -25,7 +25,6 @@ const EMPTY = { coll: null, current: null, log: [], nextLogId: 1, session: 1 }
 export default function Simulator() {
   const [sim, setSim] = useState(EMPTY)
   const [costModel, setCostModel] = useState({ ...S.DEFAULT_COST_MODEL })
-  const [view, setView] = useState({ logical: true, indexes: false })
   const [insightTab, setInsightTab] = useState('explain')
   const [setup, setSetup] = useState({ shardKey: 'courseName', ru: '40000' })
   const [scaleRu, setScaleRu] = useState('')
@@ -64,10 +63,8 @@ export default function Simulator() {
 
   function onScale(event) {
     event.preventDefault()
-    const wasCompact = coll.partitions.length >= COMPACT_AT
     const result = S.scale(coll, Number.parseInt(scaleRu, 10))
     if (!result.ok) return showError('Scale rejected', result.error)
-    if (!wasCompact && coll.partitions.length >= COMPACT_AT) setView({ logical: false, indexes: false })
     // The scale summary is what's shown; each split follows it in the log (chronological order).
     commit([
       { kind: 'scale', result, view: S.explainScale(coll, result) },
@@ -80,7 +77,6 @@ export default function Simulator() {
       title: 'Start over?', message: 'The collection, its documents and the log are cleared.', confirmLabel: 'Start over', danger: true,
     }))) return
     setSim((s) => ({ ...EMPTY, session: s.session + 1 }))
-    setView({ logical: true, indexes: false })
     setInsightTab('explain')
   }
 
@@ -115,10 +111,12 @@ export default function Simulator() {
       commit([{ kind: 'read', result, view: S.withLoad(coll, S.explainRead(coll, result), result.load), ru: result.totalRu }])
     },
 
+    /** Called by a dialog: returns the error for it to show, or null when the index was added. */
     addIndex(fields) {
       const result = S.addIndex(coll, fields)
-      if (!result.ok) return showError('Index rejected', result.error)
+      if (!result.ok) return result.error
       commit([{ kind: 'index', result, view: S.explainIndex(coll, result.index) }])
+      return null
     },
 
     addSuggestedIndexes() {
@@ -171,7 +169,7 @@ export default function Simulator() {
 
       <div className={cx('workspace')}>
         <Controls key={sim.session} coll={coll} costModel={costModel} actions={actions} />
-        <PartitionGrid coll={coll} current={sim.current} view={view} onViewChange={(change) => setView({ ...view, ...change })} />
+        <PartitionList key={`stage-${sim.session}`} coll={coll} current={sim.current} />
         <Insight
           current={sim.current}
           log={sim.log}

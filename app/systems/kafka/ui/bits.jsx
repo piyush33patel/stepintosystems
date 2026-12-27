@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, use, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import styles from './simulator.module.css'
 
@@ -150,6 +150,115 @@ export function DataTable({ table }) {
 
 export function Badge({ tone, children }) {
   return <span className={cx('badge', tone)}>{children}</span>
+}
+
+// ---------------------------------------------------------------------------
+// Lists in the controls panel
+// ---------------------------------------------------------------------------
+
+/** What a tab lists, with the button that adds one. */
+export function ListHead({ title, count, addLabel, onAdd }) {
+  return (
+    <div className={cx('list-head')}>
+      <h3>{title} {count > 0 && <span className={cx('count')}>{count}</span>}</h3>
+      <button type="button" className={cx('btn', 'small', 'primary')} aria-haspopup="dialog" onClick={onAdd}>{addLabel}</button>
+    </div>
+  )
+}
+
+/** State for a dialog's fields: field('rate') gives the value and onChange of one input. */
+export function useFields(initial) {
+  const [form, setForm] = useState(initial)
+  const field = (name) => ({ value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) })
+  return [form, field]
+}
+
+/** The gear next to a name: opens its settings in a dialog. Hovering shows them (`summary`). */
+export function SettingsButton({ about, summary, disabled, onClick }) {
+  return (
+    <button type="button" className={cx('icon-btn')} aria-label={`Settings of ${about}`} title={summary} aria-haspopup="dialog" disabled={disabled} onClick={onClick}>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.17-2.8H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.08-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.9 1.08l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+    </button>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Stage: sections of rows that open on click
+// ---------------------------------------------------------------------------
+
+/** Which cards of a section are open: { isOpen(name), setCard(name, open) }. */
+const FoldContext = createContext(null)
+
+/**
+ * A stage section whose title folds it. Hidden, not removed, so its cards stay as they were.
+ * Inside a tab, leave the title out: the tab names the section, and `lead` goes before the hint.
+ * cards: the names of its cards, so one button can open or close them all.
+ * openHint: replaces the hint while any card is open.
+ */
+export function Section({ title, lead, hint, openHint = hint, cards, children }) {
+  const [shown, setShown] = useState(true)
+  const [openCards, setOpenCards] = useState(() => new Set())
+  const id = useId()
+  const anyOpen = shown && cards.some((name) => openCards.has(name))
+  const allOpen = shown && cards.every((name) => openCards.has(name))
+
+  function setCard(name, open) {
+    setOpenCards((before) => {
+      if (before.has(name) === open) return before
+      const after = new Set(before)
+      if (open) after.add(name)
+      else after.delete(name)
+      return after
+    })
+  }
+  function onToggleAll() {
+    setShown(true)
+    for (const name of cards) setCard(name, !allOpen)
+  }
+
+  return (
+    <div className={cx('stage-sect')}>
+      <div className={cx('stage-head')}>
+        {title ? (
+          <h2>
+            <button type="button" id={`${id}-title`} className={cx('fold-title')} aria-expanded={shown} aria-controls={id} onClick={() => setShown(!shown)}>{title}</button>{' '}
+            <span className={cx('hint')}>{anyOpen ? openHint : hint}</span>
+          </h2>
+        ) : (
+          <div className={cx('stage-lead')}>{lead}<span className={cx('hint')}>{anyOpen ? openHint : hint}</span></div>
+        )}
+        {cards.length > 1 && (
+          <button type="button" className={cx('fold-all')} aria-describedby={title && `${id}-title`} onClick={onToggleAll}>
+            {allOpen ? 'Collapse all' : 'Expand all'}
+          </button>
+        )}
+      </div>
+      <div id={id} className={cx('fold-list')} hidden={!shown}>
+        <FoldContext value={{ isOpen: (name) => openCards.has(name), setCard }}>{children}</FoldContext>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * One thing on the stage as a thin row: its name, a badge and its key facts. The rest is rendered
+ * only while the row is open, which keeps long lists fast.
+ */
+export function FoldCard({ name, badge, facts, states, style, children }) {
+  const { isOpen, setCard } = use(FoldContext)
+  return (
+    <details className={cx('card', 'fold', ...states)} style={style} open={isOpen(name)} onToggle={(e) => setCard(name, e.currentTarget.open)}>
+      <summary>
+        <span className={cx('pid')}>{name}</span>
+        {badge}
+        <span className={cx('facts')}>{facts.filter(Boolean).map((fact, i) => <span key={i}>{fact}</span>)}</span>
+      </summary>
+      {isOpen(name) && <div className={cx('fold-body')}>{children}</div>}
+    </details>
+  )
 }
 
 /** Topics and producers get colours in the order they were created; the palette is t0 to t7 in the CSS module. */

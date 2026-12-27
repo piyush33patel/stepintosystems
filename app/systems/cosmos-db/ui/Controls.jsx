@@ -1,8 +1,9 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
+import FormDialog from '@/components/FormDialog'
 import * as S from '../engine/index.js'
-import { Tip, Tabs, cx } from './bits.jsx'
+import { ListHead, SettingsButton, Tabs, Tip, cx, useFields } from './bits.jsx'
 import MultiSelect from './MultiSelect.jsx'
 
 const DEFAULT_STUDENT = '20410877'
@@ -87,8 +88,8 @@ function InsertTab({ coll, actions, disabled, dl }) {
             <pre>{built.ok ? JSON.stringify(built.doc, null, 2) : built.error}</pre>
           </div>
           <div className={cx('row')}>
-            <button type="submit" className={cx('btn', 'primary')}>Insert</button>
-            <button type="button" className={cx('btn')} onClick={onRandom}>Random values</button>
+            <button type="submit" className={cx('btn', 'small', 'primary')}>Insert</button>
+            <button type="button" className={cx('btn', 'small')} onClick={onRandom}>Random values</button>
           </div>
         </fieldset>
       </form>
@@ -100,6 +101,16 @@ function InsertTab({ coll, actions, disabled, dl }) {
 // Bulk
 // ---------------------------------------------------------------------------
 
+/** The rate the 429 check uses: a label, a number and its unit on one line. */
+function RateField({ label, unit, tip, rate, onChange }) {
+  return (
+    <label className={cx('inline-field')}>
+      <span className={cx('label-row')}>{label} <Tip about={label} text={tip} /></span>
+      <span><input type="number" min="1" max={S.MAX_RATE} required value={rate} onChange={(e) => onChange(e.target.value)} /> {unit}</span>
+    </label>
+  )
+}
+
 function BulkTab({ actions, disabled, dl }) {
   const [rate, setRate] = useState(String(S.DEFAULT_RATES.bulk))
   const [f, setF] = useState({
@@ -107,13 +118,12 @@ function BulkTab({ actions, disabled, dl }) {
     studentId: DEFAULT_STUDENT, studentCourses: '50',
     bothStudents: '100', bothCourses: '20',
   })
+  const [editing, setEditing] = useState(null) // 'courseName' or 'studentId'
   const seed = useRef(100)
   const nextSeed = () => ++seed.current
-  const input = (name, props = {}) => (
-    <input value={f[name]} onChange={(e) => setF({ ...f, [name]: e.target.value })} autoComplete="off" {...props} />
+  const count = (name, unit, max = S.MAX_GENERATED, label) => (
+    <label><input type="number" aria-label={label} min={1} max={max} value={f[name]} onChange={(e) => setF({ ...f, [name]: e.target.value })} /> {unit}</label>
   )
-  const count = { type: 'number', min: 1, max: S.MAX_GENERATED }
-  const courseCount = { type: 'number', min: 1, max: S.COURSE_NAMES.length }
 
   const presets = {
     course() {
@@ -134,13 +144,20 @@ function BulkTab({ actions, disabled, dl }) {
     },
   }
 
-  const card = (name, title, tip, fields, even = false) => (
-    <div className={cx('preset-card')}>
-      <div>
-        <div className={cx('label-row')}><h3>{title}</h3><Tip about={title} text={tip} /></div>
-        <div className={cx('preset-fields', even && 'even')}>{fields}</div>
+  /** setting: the field the gear edits, if the scenario has one. */
+  const card = (name, title, tip, counts, setting) => (
+    <div className={cx('preset-card', 'client-card')}>
+      <div className={cx('client-head')}>
+        <span className={cx('client-title')}>
+          <h3>{title}</h3>
+          {setting && <SettingsButton about={title} summary={`${setting}: ${f[setting]}`} onClick={() => setEditing(setting)} />}
+        </span>
+        <Tip about={title} text={tip} />
       </div>
-      <button type="button" className={cx('btn', 'primary')} onClick={presets[name]}>Run</button>
+      <div className={cx('send-row')}>
+        <button type="button" className={cx('btn', 'small', 'primary')} aria-label={`Run ${title}`} onClick={presets[name]}>Run</button>
+        {counts}
+      </div>
     </div>
   )
 
@@ -149,26 +166,32 @@ function BulkTab({ actions, disabled, dl }) {
       <NeedsCollection disabled={disabled} />
       <fieldset disabled={disabled}>
         <legend className={cx('sr-only')}>Bulk enrollment scenarios</legend>
-        <label className={cx('rate-field')}>
-          <span className={cx('label-row')}>Write rate
-            <Tip about="Write rate" text="Docs per second the job sends. If the busiest partition's share costs more RU/s than its budget, it returns 429s." />
-          </span>
-          <input type="number" min="1" max={S.MAX_RATE} required value={rate} onChange={(e) => setRate(e.target.value)} />
-        </label>
-        {card('course', 'Fill one course', 'N random students enroll in one course (random status each).', <>
-          <label>courseName {input('courseName', { list: dl('courseName') })}</label>
-          <label>Unique students {input('courseStudents', count)}</label>
-        </>)}
-        {card('student', 'One student, many courses', `One student enrolls in N random courses, up to all ${S.COURSE_NAMES.length} (random status each).`, <>
-          <label>studentId {input('studentId', { list: dl('studentId') })}</label>
-          <label>Unique courses {input('studentCourses', courseCount)}</label>
-        </>)}
-        {card('both', 'Students × courses', `N random students × M random courses (up to ${S.COURSE_NAMES.length}): one doc for every pair (max 5,000 docs).`, <>
-          <label>Unique students {input('bothStudents', count)}</label>
-          <label>Unique courses {input('bothCourses', courseCount)}</label>
-        </>, true)}
+        <RateField label="Write rate" unit="docs/s" rate={rate} onChange={setRate}
+          tip="Docs per second the job sends. If the busiest partition's share costs more RU/s than its budget, it returns 429s." />
+        {card('course', 'Fill one course', 'N random students enroll in one course (random status each). The gear sets the course.',
+          count('courseStudents', 'students'), 'courseName')}
+        {card('student', 'One student, many courses', `One student enrolls in N random courses, up to all ${S.COURSE_NAMES.length} (random status each). The gear sets the student.`,
+          count('studentCourses', 'courses', S.COURSE_NAMES.length), 'studentId')}
+        {card('both', 'Students × courses', `N random students × M random courses (up to ${S.COURSE_NAMES.length}): one doc for every pair (max 5,000 docs).`,
+          <>{count('bothStudents', '×', undefined, 'Students')}{count('bothCourses', '', S.COURSE_NAMES.length, 'Courses')}</>)}
       </fieldset>
+      {editing && (
+        <BulkSetting name={editing} value={f[editing]} list={dl(editing)} onSave={(value) => setF({ ...f, [editing]: value })} onClose={() => setEditing(null)} />
+      )}
     </>
+  )
+}
+
+/** The course or student a bulk scenario writes to. */
+function BulkSetting({ name, value, list, onSave, onClose }) {
+  const [form, field] = useFields({ value })
+  const text = name === 'courseName'
+    ? { title: 'Fill one course', description: 'Every document gets this course.' }
+    : { title: 'One student, many courses', description: 'Every document gets this student.' }
+  return (
+    <FormDialog {...text} submitLabel="Save" onSubmit={() => onSave(form.value.trim())} onClose={onClose}>
+      <label>{name} <input list={list} required autoComplete="off" {...field('value')} /></label>
+    </FormDialog>
   )
 }
 
@@ -278,13 +301,10 @@ function ReadTab({ coll, actions, disabled }) {
               </div>
             )
           })}
-          <label>
-            <span className={cx('label-row')}>Query rate <Tip about="Query rate" text="Queries per second, for the 429 check." /></span>
-            <input type="number" min="1" max={S.MAX_RATE} required value={rate} onChange={(e) => setRate(e.target.value)} />
-          </label>
+          <RateField label="Query rate" unit="queries/s" tip="Queries per second, for the 429 check." rate={rate} onChange={setRate} />
           <div className={cx('row')}>
-            <button type="button" className={cx('btn')} onClick={() => setConditions([...conditions, newRow()])}>+ Condition</button>
-            <button ref={submitRef} type="submit" className={cx('btn', 'primary')}>Run find()</button>
+            <button type="button" className={cx('btn', 'small')} onClick={() => setConditions([...conditions, newRow()])}>+ Condition</button>
+            <button ref={submitRef} type="submit" className={cx('btn', 'small', 'primary')}>Run find()</button>
           </div>
         </fieldset>
       </form>
@@ -297,45 +317,48 @@ function ReadTab({ coll, actions, disabled }) {
 // ---------------------------------------------------------------------------
 
 function IndexesTab({ coll, actions, disabled }) {
-  const [fields, setFields] = useState(['', '', '', ''])
-
-  function onSubmit(event) {
-    event.preventDefault()
-    actions.addIndex(fields.filter(Boolean))
-  }
-
+  const [adding, setAdding] = useState(false)
   return (
     <>
       <NeedsCollection disabled={disabled} />
-      <ul className={cx('index-list')}>
-        {coll?.indexes.map((i) => <li key={i.name}><code>{i.name}</code><span className={cx('pill')}>{i.kind}</span></li>)}
-      </ul>
-      <form onSubmit={onSubmit}>
-        <fieldset disabled={disabled}>
-          <legend>
-            <span className={cx('label-row')}>Add an index <Tip about="Add an index" text="Field order matters: an index only helps filters that include its first field." /></span>
-          </legend>
-          <div className={cx('grid2')}>
-            {fields.map((value, n) => (
-              <label key={n}>Field {n + 1}
-                <select value={value} onChange={(e) => setFields(fields.map((v, i) => (i === n ? e.target.value : v)))}>
-                  <option value="">-</option>
-                  {S.FIELDS.map((f) => <option key={f} value={f}>{f}</option>)}
-                </select>
-              </label>
-            ))}
-          </div>
-          <div className={cx('row')}>
-            <button type="submit" className={cx('btn', 'primary')}>Add index</button>
-            <button type="button" className={cx('btn')} onClick={actions.addSuggestedIndexes}>Add suggested indexes</button>
-            <Tip
-              about="Add suggested indexes"
-              text="Adds {studentId, courseName}, which serves reads by student or by student and course, and {courseName}, which serves reads by course. Indexes the shard key already covers are skipped."
-            />
-          </div>
-        </fieldset>
-      </form>
+      <fieldset disabled={disabled}>
+        <legend className={cx('sr-only')}>Indexes</legend>
+        <ListHead title="Indexes" count={coll?.indexes.length ?? 0} addLabel="Add index" onAdd={() => setAdding(true)} />
+        {coll && (
+          <ul className={cx('index-list')}>
+            {coll.indexes.map((i) => <li key={i.name}><code>{i.name}</code><span className={cx('pill')}>{i.kind}</span></li>)}
+          </ul>
+        )}
+        <div className={cx('row')}>
+          <button type="button" className={cx('btn', 'small')} onClick={actions.addSuggestedIndexes}>Add suggested indexes</button>
+          <Tip
+            about="Add suggested indexes"
+            text="Adds {studentId, courseName}, which serves reads by student or by student and course, and {courseName}, which serves reads by course. Indexes the shard key already covers are skipped."
+          />
+        </div>
+      </fieldset>
+      {adding && <AddIndex actions={actions} onClose={() => setAdding(false)} />}
     </>
+  )
+}
+
+function AddIndex({ actions, onClose }) {
+  const [form, field] = useFields({ 1: '', 2: '', 3: '', 4: '' })
+  const onSubmit = () => actions.addIndex(Object.values(form).filter(Boolean))
+  return (
+    <FormDialog
+      title="Add an index" description="Field order matters: an index only helps filters that include its first field."
+      submitLabel="Add index" onSubmit={onSubmit} onClose={onClose}
+    >
+      {Object.keys(form).map((n) => (
+        <label key={n}>{n === '1' ? 'First field' : `Field ${n} (optional)`}
+          <select required={n === '1'} {...field(n)}>
+            <option value="">-</option>
+            {S.FIELDS.map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+        </label>
+      ))}
+    </FormDialog>
   )
 }
 
@@ -349,7 +372,7 @@ function CostTab({ costModel, actions }) {
 
   return (
     <form onSubmit={(e) => e.preventDefault()}>
-      <div className={cx('label-row', 'cost-title')}>
+      <div className={cx('list-head', 'cost-title')}>
         <h3>Cost model (RU)</h3>
         <Tip
           about="Cost model"

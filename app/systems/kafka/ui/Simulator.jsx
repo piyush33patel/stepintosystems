@@ -50,10 +50,11 @@ export default function Simulator() {
 
   const showError = (title, message) => commit('error', K.explainError(title, message))
 
-  /** A setting change (a rate, a batch size): applied to the cluster with no log entry, like the Cosmos DB cost settings. */
+  /** A setting change (a rate, a batch size): applied to the cluster with no log entry, like the Cosmos DB cost settings. Returns an error for the edit dialog, or null. */
   function configure(result) {
-    if (result.ok) setSim({ ...sim, cluster: result.cluster })
-    return result.ok
+    if (!result.ok) return result.error
+    setSim({ ...sim, cluster: result.cluster })
+    return null
   }
 
   /** Runs an engine result: an error is shown, otherwise the new cluster and its explanation are committed. Returns result.ok. */
@@ -61,6 +62,19 @@ export default function Simulator() {
     if (!result.ok) showError(errorTitle, result.error)
     else commit(kind, explain(result), { result, nextCluster: result.cluster })
     return result.ok
+  }
+
+  /**
+   * For the add dialogs: like run, but an error is returned for the dialog to show instead of being
+   * logged. `configured` applies the dialog's settings to the client that was just added.
+   */
+  function add(kind, result, explain, configured = (r) => r) {
+    if (!result.ok) return result.error
+    const settings = configured(result)
+    if (!settings.ok) return settings.error
+    const added = { ...result, cluster: settings.cluster }
+    commit(kind, explain(added), { result: added, nextCluster: added.cluster })
+    return null
   }
 
   // ---------------------------------------------------------------------------
@@ -120,7 +134,7 @@ export default function Simulator() {
     setTopicForm({ ...DEFAULT_TOPIC, name: freeTopicName(built.cluster), ...setup.form?.topic })
     setSelected(built.cluster?.topics.at(-1)?.name ?? null)
     setInsightTab('explain')
-    setTrying({ id, term: concept.term, next: setup.next, panel: setup.panel })
+    setTrying({ id, term: concept.term, next: setup.next, panel: setup.panel, stage: setup.stage })
   }
 
   // ---------------------------------------------------------------------------
@@ -131,13 +145,15 @@ export default function Simulator() {
     error: showError,
     selectTopic: setSelected,
 
-    addProducer: (acks) => run('producer', K.addProducer(cluster, { topic: topic.name, acks }), (r) => K.explainAddProducer(r.producer), 'Producer not added'),
+    addProducer: (acks, settings) => add('producer', K.addProducer(cluster, { topic: topic.name, acks }), (r) => K.explainAddProducer(r.producer),
+      (r) => K.configureProducer(r.cluster, r.producer.id, settings)),
     produce: (id, batch) => run('produce', K.produce(cluster, id, batch), K.explainProduce, 'Send rejected'),
     configureProducer: (id, change) => configure(K.configureProducer(cluster, id, change)),
     setProducerUp: (id, up) => run(up ? 'producer-up' : 'producer-down', K.setProducerUp(cluster, id, up), K.explainProducerState, 'Producer unchanged'),
 
-    addGroup: (form) => run('group', K.addGroup(cluster, { ...form, topic: topic.name }), (r) => K.explainAddGroup(r.group), 'Group not created'),
-    addConsumer: (groupId) => run('rebalance', K.addConsumer(cluster, groupId), (r) => K.explainRebalance(r, r.cluster), 'Consumer not added'),
+    addGroup: (form) => add('group', K.addGroup(cluster, { ...form, topic: topic.name }), (r) => K.explainAddGroup(r.group)),
+    addConsumer: (groupId, settings) => add('rebalance', K.addConsumer(cluster, groupId), (r) => K.explainRebalance(r, r.cluster),
+      (r) => K.configureConsumer(r.cluster, groupId, r.consumer.id, settings)),
     leaveConsumer: (groupId, id) => run('rebalance', K.leaveConsumer(cluster, groupId, id), (r) => K.explainRebalance(r, r.cluster), 'Consumer did not leave'),
     crashConsumer: (groupId, id) => run('crash', K.crashConsumer(cluster, groupId, id), K.explainCrashConsumer, 'Consumer did not crash'),
     configureConsumer: (groupId, id, change) => configure(K.configureConsumer(cluster, groupId, id, change)),
@@ -208,7 +224,7 @@ export default function Simulator() {
 
       <div className={cx('workspace')}>
         <Controls key={sim.session} cluster={cluster} topic={topic} actions={actions} initialTab={trying?.panel} />
-        <Stage cluster={cluster} topic={topic} current={latest} onSelectTopic={setSelected} />
+        <Stage key={`stage-${sim.session}`} cluster={cluster} topic={topic} current={latest} initialTab={trying?.stage} onSelectTopic={setSelected} />
         <Insight
           current={sim.current}
           log={sim.log}

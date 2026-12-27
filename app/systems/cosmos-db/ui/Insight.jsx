@@ -5,7 +5,7 @@ import { DataTable, Rich, Tabs, cx } from './bits.jsx'
 
 const KIND_LABEL = { create: 'CREATE', insert: 'INSERT', bulk: 'BULK INSERT', read: 'READ', scale: 'SCALE', split: 'SPLIT', index: 'INDEX', error: 'REJECTED' }
 const CHART_ROWS = 8
-const VERDICT = { throttled: '429 RATE LIMITED', near: 'NEAR LIMIT', ok: 'WITHIN BUDGET' }
+const VERDICT = { throttled: '429 rate limited', near: 'near limit', ok: 'within budget' }
 
 export default function Insight({ current, log, tab, onTab, onReplay }) {
   const tabs = [

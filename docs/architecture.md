@@ -48,6 +48,8 @@ A system can set up its simulator for each concept. Kafka does: `setups.js` list
 
 Confirmations use `components/ConfirmDialog.jsx`, never `window.confirm`: `const [confirm, confirmDialog] = useConfirm()`, then `if (!(await confirm({ title, message, confirmLabel, danger })))`. It is a native `<dialog>` opened with `showModal()`, so it sits above everything, makes the page behind it inert, closes on Escape or a backdrop click, and starts on Cancel. Styles are `.confirm-dialog` in `globals.css`, so both simulators share it.
 
+Adding something with a few settings uses `components/FormDialog.jsx`, a form in the same kind of dialog. `onSubmit` returns an error message, which the dialog shows while staying open, or nothing. In Kafka the Produce and Consume tabs only list what is set up; producers, groups and consumers are added and edited this way, so each one takes a few short lines, with a gear next to its name for the settings. In Cosmos DB indexes are added this way, and a gear sets the course or student a bulk scenario writes to. Do not use a `Tip` inside a dialog: its bubble is rendered into `document.body`, under the dialog. Use a `<small>` line instead.
+
 ## Light and dark
 
 The site is light unless the toggle in the header (`components/ThemeToggle.jsx`) picks dark. The choice is stored in `localStorage` under `theme` and applied as `<html data-theme>`, which sets `color-scheme`. Every colour is written as `light-dark(light, dark)`, so it follows `color-scheme` with no per-theme rules. A system's CSS module should use the same pattern and build on the site tokens in `app/globals.css` (`--bg`, `--surface`, `--text`, `--muted`, `--border`, `--accent`) so it matches the reading tabs: green accent, thin-bordered 12px cards. Partition colours and status colours (written, read, throttled) stay their own. Colours it keeps fixed on purpose (dark code panels, for example) stay the same in both themes.
@@ -99,6 +101,12 @@ Each concept in `concepts.js` also names its sources. A statement the checked do
 ## Simulators share one layout
 
 Every simulator has the same frame: a setup card with stats on top, then a workspace of three columns: operations in tabs, the stage, and the "What just happened" and "Log" tabs. Explanations have the same shape everywhere (`{ title, steps, notes, tables }`, shown under a kind label), and the log replays them, newest first. Each system keeps its own copy of `ui/bits.jsx` and of the shared sections of its CSS module; the Kafka module says which rules are shared. See decision 15.
+
+On the stage, every broker, partition and consumer group in Kafka and every physical partition in Cosmos DB is a thin row (`FoldCard` in `ui/bits.jsx`, a native `<details>`) that shows its key facts and opens for the rest, which is rendered only while open. All rows start closed, a section's title folds the whole section, and its "Expand all" button opens or closes every row in it. Text that tells the reader to look inside a row should say to open it first.
+
+Kafka's stage has a tab each for brokers, topics and consumer groups, so its sections have no titles. An operation keeps the open tab if it changed something there and otherwise opens the tab it did change (`CHANGES` in `ui/Stage.jsx`); other changed tabs get a dot until opened. A concept setup picks its tab with `stage`. Cosmos DB has one kind of row, so it needs no tabs.
+
+Text sizes follow one scale in both simulators: section titles 1.05 to 1.1rem, names 0.86 to 0.9rem, numbers 0.95 to 1.15rem, labels and facts 0.7 to 0.78rem, with no all-caps labels except the operation kind ("BROKER DOWN"). Buttons come in three sizes: `.btn`, `.btn.small` in the controls panel, and `.btn.mini` for stopping or removing something.
 
 ### How the Kafka engine works
 

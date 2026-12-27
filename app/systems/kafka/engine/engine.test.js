@@ -482,6 +482,7 @@ describe('concept setups', () => {
       assert.ok(r.ok, `${id}: ${r.error}`)
       assert.ok(s.next, `${id} says what to do next`)
       assert.ok(!s.panel || ['produce', 'consume', 'run', 'brokers'].includes(s.panel), `${id} opens a real tab`)
+      assert.ok(!s.stage || ['brokers', 'topics', 'groups'].includes(s.stage), `${id} opens a real stage tab`)
     }
   })
 

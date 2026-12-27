@@ -196,7 +196,7 @@ function childFates(children, allSplits) {
   return children.map((child) => {
     const later = allSplits.findIndex((s) => s.parent.id === child.id)
     return later === -1
-      ? `${pName(child.id)} is still a live partition (it has a card).`
+      ? `${pName(child.id)} is still a live partition (it has a row).`
       : `${pName(child.id)} split again later in this scale-up (split ${later + 1}) and retired too.`
   }).join(' ')
 }

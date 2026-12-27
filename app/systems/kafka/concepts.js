@@ -11,7 +11,7 @@ export const concepts = [
       'A topic is split into partitions, and each broker stores copies of some of them. So one topic usually lives on many brokers, not on just one.',
     ],
     sources: ['introduction'],
-    tryIt: 'Pick a broker count and start the cluster: each card is one broker.',
+    tryIt: 'Pick a broker count and start the cluster: each row is one broker.',
   },
   {
     id: 'topic',
@@ -21,7 +21,7 @@ export const concepts = [
       'Events are not deleted when they are read. A topic keeps them for as long as its retention settings say.',
     ],
     sources: ['introduction'],
-    tryIt: 'Create a topic called `orders`. Its partitions appear on the broker cards in one colour.',
+    tryIt: 'Create a topic called `orders`. Then open a broker on the Brokers tab (next to Topics) to see the partitions it holds, all in one colour.',
   },
   {
     id: 'partition',
@@ -31,7 +31,7 @@ export const concepts = [
       'Every record in a partition gets the next offset: 0, 1, 2 and so on. Order is guaranteed within a partition, not across a whole topic.',
     ],
     sources: ['introduction', 'addTopic'],
-    tryIt: 'Create a topic with 6 partitions on 3 brokers and see that each broker leads two of them.',
+    tryIt: 'Create a topic with 6 partitions on 3 brokers, then see on the Brokers tab (next to Topics) that each broker leads two of them.',
   },
   {
     id: 'replication-factor',
@@ -42,7 +42,7 @@ export const concepts = [
       'The replication factor cannot be larger than the number of brokers, because two copies on one broker would not protect against losing that broker.',
     ],
     sources: ['introduction', 'replication'],
-    tryIt: 'On 3 brokers, try replication factor 4: Kafka refuses. Then try 3 and count the copies of `orders-0`.',
+    tryIt: 'On 3 brokers, try replication factor 4: Kafka refuses. Then try 3, open the brokers on the Brokers tab (next to Topics) and count the copies of `orders-0`.',
   },
   {
     id: 'isr',
@@ -52,7 +52,7 @@ export const concepts = [
       'Only an in-sync replica can become leader. That is what makes an acknowledged record safe: every replica that could take over already has it.',
     ],
     sources: ['replication'],
-    tryIt: 'Stop a broker. Its replicas turn dashed on the broker cards and the ISR on each partition card shrinks.',
+    tryIt: 'Stop a broker and watch the ISR in each partition row shrink. Then open that broker on the Brokers tab (next to Topics) to see its replicas dashed.',
   },
   {
     id: 'broker-failure',
@@ -122,7 +122,7 @@ export const concepts = [
       'The consumer then crashes while it is processing records 4 to 7. Its replacement starts from the committed offset, 4, not from the position, 8, so records 4 to 7 are read a second time. Had the group used `latest`, it would have started at 10 and read none of the 10 records.',
     ],
     sources: ['consumerDesign', 'consumerConfigs', 'semantics'],
-    tryIt: 'Create a group with `auto.offset.reset=earliest`, add a consumer and set its `max.poll.records` to 4. Send 10 records with one key, poll twice and watch Committed, Position and Lag in the group\'s table. Then crash the consumer, press Session timeout and add a new consumer: it starts again at offset 4.',
+    tryIt: 'Create a group with `auto.offset.reset=earliest`, add a consumer and set its `max.poll.records` to 4. Send 10 records with one key, open the group on the Consumer groups tab, poll twice and watch Committed, Position and Lag in the group\'s table. Then crash the consumer, press Session timeout and add a new consumer: it starts again at offset 4.',
   },
   {
     id: 'consumption-rate',

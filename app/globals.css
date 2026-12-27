@@ -128,7 +128,8 @@ a { color: var(--accent); }
 .system-card-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .system-title { font-size: 1.25rem; font-weight: 600; }
 .system-area, .system-summary { color: var(--muted); }
-.system-area { font-size: 0.875rem; }
+.system-area { font-size: 0.8125rem; }
+.system-summary { font-size: 0.9375rem; }
 
 .status { padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.8125rem; }
 .status[data-status="ready"] { border-color: var(--accent); color: var(--accent); }
@@ -164,13 +165,11 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .doc-eyebrow {
   margin: 0 0 0.5rem;
   color: var(--accent);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
-.doc-head h2 { margin: 0; font-size: 1.75rem; letter-spacing: -0.01em; }
-.doc-intro { margin: 0.625rem 0 0; color: var(--muted); font-size: 1.0625rem; }
+.doc-head h2 { margin: 0; font-size: 1.625rem; letter-spacing: -0.01em; }
+.doc-intro { margin: 0.625rem 0 0; color: var(--muted); font-size: 0.9375rem; }
 
 .doc-card {
   border: 1px solid var(--border);
@@ -199,7 +198,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 /* Concepts: a sticky contents list beside numbered cards. */
 .concepts-layout { display: grid; grid-template-columns: 15rem minmax(0, 46rem); gap: 3rem; align-items: start; }
 .concept-toc { position: sticky; top: calc(var(--header-h) + 1.5rem); }
-.toc-title { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc-title { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
 .concept-toc ol { margin: 0; padding: 0; border-left: 1px solid var(--border); list-style: none; }
 .concept-toc a {
   display: flex;
@@ -236,11 +235,11 @@ code { font-family: var(--mono); font-size: 0.9em; }
   font-weight: 600;
 }
 .concept-head h3 { margin: 0; font-size: 1.1875rem; line-height: 1.3; }
-.concept-body p { margin: 0 0 0.75rem; }
-.concept-note { color: var(--muted); font-size: 0.9375rem; }
+.concept-body p { margin: 0 0 0.75rem; font-size: 0.9375rem; }
+.concept-body .concept-note { color: var(--muted); font-size: 0.875rem; }
 
 .callout { margin: 0 0 0.75rem; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.9375rem; }
-.callout-label { display: block; margin-bottom: 0.125rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.callout-label { display: block; margin-bottom: 0.125rem; font-size: 0.8125rem; font-weight: 700; }
 .callout.warn { border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); background: var(--warn-soft); }
 .callout.warn .callout-label { color: var(--warn); }
 
@@ -255,7 +254,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   border-radius: 8px;
   background: var(--accent-soft);
 }
-.concept-try p { flex: 1 1 20rem; margin: 0; font-size: 0.9375rem; }
+.concept-try p { flex: 1 1 20rem; margin: 0; font-size: 0.875rem; }
 .concept-try .callout-label { color: var(--accent); }
 .try-link {
   flex: none;
@@ -263,7 +262,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   border-radius: 999px;
   background: var(--accent);
   color: light-dark(#ffffff, #0b1a15);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -305,7 +304,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .rule-card.documented .rule-list > li::before { content: "\2713"; background: var(--accent-soft); color: var(--accent); }
 .rule-card.simplified .rule-list > li::before { content: "\2248"; background: var(--warn-soft); color: var(--warn); }
-.rule-text p { margin: 0; font-size: 0.9375rem; }
+.rule-text p { margin: 0; font-size: 0.875rem; }
 .rule-text .source-chips { margin-top: 0.625rem; }
 
 /* Sources: one card per page. */
@@ -373,6 +372,12 @@ li:target > .source-card { border-color: var(--accent); box-shadow: 0 0 0 3px va
 .confirm-body h2 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
 .confirm-body p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+/* Fields and the error line of components/FormDialog.jsx. */
+.dialog-fields { display: grid; gap: 12px; margin-top: 16px; }
+.dialog-fields label { display: grid; gap: 4px; font-size: 0.8rem; font-weight: 600; }
+.dialog-fields small { color: var(--muted); font-size: 0.78rem; font-weight: 400; line-height: 1.4; }
+.confirm-body .dialog-error { color: var(--danger); font-weight: 600; }
+.confirm-body .dialog-error:not(:empty) { margin-top: 12px; }
 .confirm-btn {
   font: inherit; font-size: 0.875rem; font-weight: 600; min-height: 36px; padding: 6px 16px; border-radius: 7px; cursor: pointer;
   border: 1px solid var(--border); background: var(--surface); color: var(--text);

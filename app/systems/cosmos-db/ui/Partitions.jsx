@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import * as S from '../engine/index.js'
-import { Badge, cx, Tip } from './bits.jsx'
+import { Badge, cx, FoldCard, Section, Tip } from './bits.jsx'
 import { cardHighlights, loadRows } from './highlights.js'
 
 // Tailwind 700 shades: every one passes WCAG AA (>= 4.5:1) with white text.
 const PALETTE = ['#1d4ed8', '#c2410c', '#15803d', '#7e22ce', '#0f766e', '#be185d',
   '#a16207', '#4338ca', '#b91c1c', '#0e7490', '#4d7c0f', '#a21caf']
-export const COMPACT_AT = 17
 const TOP_LOGICAL = 5
 const STRIP_SEGMENTS = 12
 const MAX_TICKS = 400
@@ -118,23 +117,23 @@ function HashBar({ coll, current }) {
 }
 
 // ---------------------------------------------------------------------------
-// Partition cards
+// Partition rows
 // ---------------------------------------------------------------------------
 
-export function PartitionGrid({ coll, current, view, onViewChange }) {
+const partitionName = (p) => `P${p.id}`
+
+export function PartitionList({ coll, current }) {
   if (!coll) {
     return (
       <section className={cx('stage')} aria-label="Physical partitions">
-        <div className={cx('partition-grid')}>
-          <div className={cx('welcome')}>
-            <h3>How to use this</h3>
-            <ol className={cx('welcome-steps')}>
-              <li><strong>Create the collection.</strong> Pick a shard key and RU/s at the top. The key is locked after that, just like in Cosmos.</li>
-              <li><strong>Load data.</strong> Insert one document, or try <em>Bulk &rarr; Fill one course</em>.</li>
-              <li><strong>Read it back.</strong> Use the Read presets and watch which partitions and indexes do the work.</li>
-              <li><strong>Change things.</strong> Add indexes, scale the RU/s, or start over and try a different shard key.</li>
-            </ol>
-          </div>
+        <div className={cx('welcome')}>
+          <h3>How to use this</h3>
+          <ol className={cx('welcome-steps')}>
+            <li><strong>Create the collection.</strong> Pick a shard key and RU/s at the top. The key is locked after that, just like in Cosmos.</li>
+            <li><strong>Load data.</strong> Insert one document, or try <em>Bulk &rarr; Fill one course</em>.</li>
+            <li><strong>Read it back.</strong> Use the Read presets and watch which partitions and indexes do the work.</li>
+            <li><strong>Change things.</strong> Add indexes, scale the RU/s, or start over and try a different shard key.</li>
+          </ol>
         </div>
       </section>
     )
@@ -143,83 +142,59 @@ export function PartitionGrid({ coll, current, view, onViewChange }) {
   const highlights = cardHighlights(current)
   const loads = loadRows(current)
   const flash = Boolean(current && !current.replay)
-  const starved = S.isStarved(coll)
-  // Cards are ordered by range id; the hash bar above keeps the left-to-right hash order.
+  // Rows are ordered by range id; the hash bar above keeps the left-to-right hash order.
   const byId = [...coll.partitions].sort((a, b) => a.id - b.id)
 
   return (
     <section className={cx('stage')} aria-label="Physical partitions">
-      <div className={cx('stage-head')}>
-        <h2>
-          Physical partitions{' '}
-          <span className={cx('hint')}>{coll.partitions.length} x {S.fmtInt(S.perPartitionRu(coll))} RU/s, ordered by range id</span>
-        </h2>
-        <div className={cx('view-toggles')} role="group" aria-label="Show on every card">
-          <label className={cx('toggle')}>
-            <input type="checkbox" checked={view.logical} onChange={(e) => onViewChange({ logical: e.target.checked })} /> Logical partitions
-          </label>
-          <label className={cx('toggle')}>
-            <input type="checkbox" checked={view.indexes} onChange={(e) => onViewChange({ indexes: e.target.checked })} /> Local indexes
-          </label>
-        </div>
-      </div>
-      <div className={cx('partition-grid', coll.partitions.length >= COMPACT_AT && 'compact')}>
+      <Section
+        title="Physical partitions"
+        hint={`${coll.partitions.length}\u00a0×\u00a0${S.fmtInt(S.perPartitionRu(coll))}\u00a0RU/s, ordered by range id`}
+        cards={byId.map(partitionName)}
+      >
         {byId.map((p) => {
           const highlight = highlights.get(p.id)
-          // A new key remounts a highlighted card, which replays the "pop" animation for this operation.
+          // A new key remounts a highlighted row, which replays the "pop" animation for this operation.
           const key = highlight && flash ? `${p.id}:${current.id}` : p.id
           return (
-            <Card
-              key={key}
-              coll={coll}
-              partition={p}
-              highlight={highlight}
-              flash={flash}
-              starved={starved}
-              view={view}
-              loadRow={loads.get(p.id)}
-              load={current?.result?.load}
-            />
+            <PartitionRow key={key} coll={coll} partition={p} highlight={highlight} flash={flash} loadRow={loads.get(p.id)} load={current?.result?.load} />
           )
         })}
-      </div>
+      </Section>
     </section>
   )
 }
 
-function Card({ coll, partition, highlight, flash, starved, view, loadRow, load }) {
+function PartitionRow({ coll, partition, highlight, flash, loadRow, load }) {
   const badges = [...(highlight?.badges ?? [])]
-  if (starved) badges.push({ tone: 'b-starved', label: 'STARVED' })
+  if (S.isStarved(coll)) badges.push({ tone: 'b-starved', label: 'starved' })
   const share = coll.docCount ? (partition.docCount / coll.docCount) * 100 : 0
   const metric = (value, label) => <div className={cx('metric')}><b>{value}</b><span>{label}</span></div>
   return (
-    <article
-      className={cx('card', highlight && `state-${highlight.state}`, highlight && flash && 'flash')}
+    <FoldCard
+      name={partitionName(partition)}
+      badge={badges.map((b, i) => <Badge key={i} tone={b.tone}>{b.label}</Badge>)}
+      facts={[
+        `${S.fmtInt(partition.buckets.size)} logical`,
+        `${S.fmtInt(partition.docCount)} doc${partition.docCount === 1 ? '' : 's'}`,
+        <span key="share" className={cx('share')} title="Share of all documents in the collection">
+          <span className={cx('share-track')} aria-hidden="true"><span style={{ width: `${share}%` }} /></span>
+          <b>{S.fmtNum(share, 1)}%</b>
+        </span>,
+      ]}
+      states={[highlight && `state-${highlight.state}`, highlight && flash && 'flash']}
       style={{ '--seg': colorOf(partition.id) }}
-      aria-label={`Partition P${partition.id}`}
     >
-      <div className={cx('card-head')}>
-        <span className={cx('pid')}>P{partition.id}</span>
-        <span className={cx('range')}>{S.rangeLabel(partition)}</span>
-      </div>
-      <div className={cx('badges')}>
-        {badges.map((b, i) => <Badge key={i} tone={b.tone}>{b.label}</Badge>)}
-      </div>
+      {highlight?.line && <div className={cx('last-op')}>{highlight.line}</div>}
+      {loadRow && <LoadMeter row={loadRow} load={load} />}
       <div className={cx('metrics')}>
-        {metric(S.fmtInt(partition.docCount), 'docs')}
-        {metric(S.fmtInt(partition.buckets.size), 'logical partitions')}
         {metric(S.fmtInt(S.perPartitionRu(coll)), 'RU/s budget')}
         {metric(S.fmtNum(partition.ruSpent), 'RU spent')}
       </div>
-      <div className={cx('load')} title="Share of all documents in the collection">
-        <div className={cx('load-track')}><span style={{ width: `${share}%` }} /></div>
-        <div className={cx('load-label')}><span>share of all docs</span><span>{S.fmtNum(share, 1)}%</span></div>
-      </div>
-      {loadRow && <LoadMeter row={loadRow} load={load} />}
-      {highlight?.line && <div className={cx('last-op')}>{highlight.line}</div>}
-      {view.logical && <LogicalSection coll={coll} partition={partition} />}
-      {view.indexes && <IndexSection coll={coll} partition={partition} />}
-    </article>
+      <p className={cx('more')}>Hash range <span className={cx('mono')}>{S.rangeLabel(partition)}</span></p>
+      <LogicalSection coll={coll} partition={partition} />
+      <IndexSection coll={coll} partition={partition} />
+    </FoldCard>
   )
 }
 

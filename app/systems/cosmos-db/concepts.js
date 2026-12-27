@@ -11,17 +11,17 @@ export const concepts = [
       'A logical partition is also the boundary for transactions: a multi-item transaction can only touch items in a single logical partition. It can hold up to 20 GB.',
     ],
     sources: ['partitioning', 'limits'],
-    tryIt: 'Load some data, then open the logical partitions inside any partition card.',
+    tryIt: 'Load some data, then open any partition to see the logical partitions inside it.',
   },
   {
     id: 'physical-partition',
     term: 'Physical partition',
     body: [
       'Physical partitions are what Cosmos actually runs. Each one holds one or more logical partitions, can serve up to 10,000 RU/s and store up to 50 GB. Cosmos creates and manages them; you never pick one.',
-      'Each physical partition is a replica set of at least four replicas, and the replicas together provide its throughput. The simulator shows a physical partition as one card and does not draw the replicas.',
+      'Each physical partition is a replica set of at least four replicas, and the replicas together provide its throughput. The simulator shows a physical partition as one row and does not draw the replicas.',
     ],
     sources: ['partitioning'],
-    tryIt: 'Create a collection: every card in the grid is one physical partition.',
+    tryIt: 'Create a collection: each row is one physical partition.',
   },
   {
     id: 'partition-key',
@@ -52,7 +52,7 @@ export const concepts = [
       'With provisioned throughput you set RU/s in steps of 100, and they are split evenly across the physical partitions. A partition cannot borrow unused RU/s from another one.',
     ],
     sources: ['requestUnits', 'setThroughput', 'scalingThroughput'],
-    tryIt: 'Create at 40,000 RU/s: four partitions get 10,000 RU/s each, shown on every card.',
+    tryIt: 'Create at 40,000 RU/s: four partitions get 10,000 RU/s each, shown beside the “Physical partitions” title.',
   },
   {
     id: 'hot-partition',
@@ -72,7 +72,7 @@ export const concepts = [
       'A logical partition is never cut in two. After a split, every item of one key value is still on the same physical partition; the split only changes which partition each logical partition maps to.',
     ],
     sources: ['partitioning', 'scalingThroughput'],
-    tryIt: 'Scale from 40,000 to 100,000 RU/s and see the new cards and which logical partitions moved.',
+    tryIt: 'Scale from 40,000 to 100,000 RU/s and see the new rows and which logical partitions moved.',
   },
   {
     id: 'scale-down',
@@ -82,7 +82,7 @@ export const concepts = [
       'Partitions do not merge back on their own. Merging them is a separate, manual feature, in preview.',
     ],
     sources: ['scalingThroughput', 'limits', 'merge'],
-    tryIt: 'After scaling up, scale down to 10,000 RU/s: the partition count stays and every card is marked starved.',
+    tryIt: 'After scaling up, scale down to 10,000 RU/s: the partition count stays and every row is marked starved.',
   },
   {
     id: 'routing',
