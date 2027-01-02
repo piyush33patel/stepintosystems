@@ -1,11 +1,27 @@
 'use client'
 
+// Small parts every simulator is made of. Their look is in simulator.module.css.
+
 import { createContext, use, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import styles from './simulator.module.css'
+import shared from './simulator.module.css'
 
-/** Class names from the CSS module: cx('card', isHot && 'state-hot'). */
-export const cx = (...names) => names.filter(Boolean).map((name) => styles[name] ?? name).join(' ')
+/**
+ * Makes a system's cx, which turns names into class names: cx('card', isHot && 'state-hot').
+ * Each name gives the class of the shared CSS module and the class of the system's own module
+ * (`own`), so a system can add to or change the shared look by using the same name.
+ */
+export const makeCx = (own = {}) => (...names) => names.filter(Boolean)
+  .map((name) => [shared[name], own[name]].filter(Boolean).join(' ') || name).join(' ')
+
+const CxContext = createContext(makeCx())
+/** The cx of the simulator a shared part is used in. */
+export const useCx = () => use(CxContext)
+
+/** The root of a simulator. `cx` comes from makeCx; the shared parts inside use it too. */
+export function SimulatorRoot({ cx, children }) {
+  return <CxContext value={cx}><div className={cx('sim')}>{children}</div></CxContext>
+}
 
 /** Text from the engine, where `backticks` mark code. */
 export function Rich({ text }) {
@@ -21,6 +37,7 @@ export function Rich({ text }) {
  * Screen readers get the text from a hidden copy next to the icon (aria-describedby).
  */
 export function Tip({ text, about }) {
+  const cx = useCx()
   const id = useId()
   const anchor = useRef(null)
   const bubble = useRef(null)
@@ -82,6 +99,7 @@ export function Tip({ text, about }) {
  * tabs: [{ id, label, content }]
  */
 export function Tabs({ label, tabs, selected, onSelect }) {
+  const cx = useCx()
   const base = useId()
   const tabId = (id) => `${base}-tab-${id}`
   const panelId = (id) => `${base}-panel-${id}`
@@ -127,6 +145,7 @@ const WRAP_CELL_AT = 18
 
 /** table: { caption, columns, rows: [[cell]], rowClasses? } */
 export function DataTable({ table }) {
+  const cx = useCx()
   return (
     <div className={cx('table-wrap')}>
       <table>
@@ -149,6 +168,7 @@ export function DataTable({ table }) {
 }
 
 export function Badge({ tone, children }) {
+  const cx = useCx()
   return <span className={cx('badge', tone)}>{children}</span>
 }
 
@@ -158,6 +178,7 @@ export function Badge({ tone, children }) {
 
 /** What a tab lists, with the button that adds one. */
 export function ListHead({ title, count, addLabel, onAdd }) {
+  const cx = useCx()
   return (
     <div className={cx('list-head')}>
       <h3>{title} {count > 0 && <span className={cx('count')}>{count}</span>}</h3>
@@ -175,6 +196,7 @@ export function useFields(initial) {
 
 /** The gear next to a name: opens its settings in a dialog. Hovering shows them (`summary`). */
 export function SettingsButton({ about, summary, disabled, onClick }) {
+  const cx = useCx()
   return (
     <button type="button" className={cx('icon-btn')} aria-label={`Settings of ${about}`} title={summary} aria-haspopup="dialog" disabled={disabled} onClick={onClick}>
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -199,6 +221,7 @@ const FoldContext = createContext(null)
  * openHint: replaces the hint while any card is open.
  */
 export function Section({ title, lead, hint, openHint = hint, cards, children }) {
+  const cx = useCx()
   const [shown, setShown] = useState(true)
   const [openCards, setOpenCards] = useState(() => new Set())
   const id = useId()
@@ -248,6 +271,7 @@ export function Section({ title, lead, hint, openHint = hint, cards, children })
  * only while the row is open, which keeps long lists fast.
  */
 export function FoldCard({ name, badge, facts, states, style, children }) {
+  const cx = useCx()
   const { isOpen, setCard } = use(FoldContext)
   return (
     <details className={cx('card', 'fold', ...states)} style={style} open={isOpen(name)} onToggle={(e) => setCard(name, e.currentTarget.open)}>
@@ -261,5 +285,5 @@ export function FoldCard({ name, badge, facts, states, style, children }) {
   )
 }
 
-/** Topics and producers get colours in the order they were created; the palette is t0 to t7 in the CSS module. */
+/** Things without a fixed colour get one in the order they were created; the palette is t0 to t7 in the CSS module. */
 export const colorClass = (index) => `t${index % 8}`

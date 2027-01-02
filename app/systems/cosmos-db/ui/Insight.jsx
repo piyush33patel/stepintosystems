@@ -1,7 +1,8 @@
 'use client'
 
+import { DataTable, Rich, Tabs } from '@/components/simulator/bits'
 import * as S from '../engine/index.js'
-import { DataTable, Rich, Tabs, cx } from './bits.jsx'
+import { cx } from './cx.js'
 
 const KIND_LABEL = { create: 'CREATE', insert: 'INSERT', bulk: 'BULK INSERT', read: 'READ', scale: 'SCALE', split: 'SPLIT', index: 'INDEX', error: 'REJECTED' }
 const CHART_ROWS = 8

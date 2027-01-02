@@ -6,9 +6,10 @@
 
 import { useState } from 'react'
 import { useConfirm } from '@/components/ConfirmDialog'
+import { SimulatorRoot } from '@/components/simulator/bits'
 import * as S from '../engine/index.js'
-import { cx } from './bits.jsx'
 import Controls from './Controls.jsx'
+import { cx } from './cx.js'
 import Insight from './Insight.jsx'
 import { Overview, PartitionList } from './Partitions.jsx'
 
@@ -134,7 +135,7 @@ export default function Simulator() {
   }
 
   return (
-    <div className={cx('sim')}>
+    <SimulatorRoot cx={cx}>
       {confirmDialog}
       {/* One card: collection setup on top, its stats and hash space below. The page header already names the system. */}
       <Overview coll={coll} current={sim.current}>
@@ -178,6 +179,6 @@ export default function Simulator() {
           onReplay={(entry) => { setSim({ ...sim, current: { ...entry, replay: true } }); setInsightTab('explain') }}
         />
       </div>
-    </div>
+    </SimulatorRoot>
   )
 }

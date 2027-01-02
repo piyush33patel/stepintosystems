@@ -5,8 +5,9 @@
 
 import { useState } from 'react'
 import FormDialog from '@/components/FormDialog'
+import { Badge, ListHead, SettingsButton, Tabs, Tip, useFields } from '@/components/simulator/bits'
 import * as K from '../engine/index.js'
-import { Badge, ListHead, SettingsButton, Tabs, Tip, cx, useFields } from './bits.jsx'
+import { cx } from './cx.js'
 
 const toInt = (value) => Number.parseInt(value, 10)
 const KEY_LABELS = { none: 'No key', fixed: 'One key', many: `Many keys (user-1 … user-${K.MANY_KEYS})` }

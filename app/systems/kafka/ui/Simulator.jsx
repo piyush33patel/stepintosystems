@@ -10,23 +10,28 @@
 // "Open simulator" on a concept links here with ?try=<concept id>: the concept's setup (setups.js)
 // replaces the simulator's state, and a banner says what to do next.
 
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useConfirm } from '@/components/ConfirmDialog'
+import { SimulatorRoot } from '@/components/simulator/bits'
+import Insight from '@/components/simulator/Insight'
+import { SetupFromUrl, TryBanner } from '@/components/simulator/TryIt'
 import { concepts } from '../concepts.js'
 import * as K from '../engine/index.js'
 import meta from '../meta.js'
 import { setups } from '../setups.js'
-import { Rich, cx } from './bits.jsx'
 import Controls from './Controls.jsx'
-import Insight from './Insight.jsx'
+import { cx } from './cx.js'
 import { Overview, Stage } from './Stage.jsx'
 
 const MAX_LOG = 200
 const EMPTY = { cluster: null, current: null, log: [], nextLogId: 1, session: 1 }
 const DEFAULT_TOPIC = { name: 'orders', partitions: '6', replicationFactor: '3', minIsr: '2' }
 const TOPIC_IDEAS = ['orders', 'payments', 'page-views', 'shipments', 'clicks', 'audit-log', 'signups', 'alerts']
+const KIND_LABELS = {
+  cluster: 'CLUSTER', topic: 'TOPIC', producer: 'PRODUCER', produce: 'PRODUCE', 'producer-down': 'PRODUCER DOWN',
+  'producer-up': 'PRODUCER UP', group: 'GROUP', rebalance: 'REBALANCE', crash: 'CONSUMER CRASH', poll: 'POLL',
+  'broker-down': 'BROKER DOWN', 'broker-up': 'BROKER UP', election: 'ELECTION', run: 'RUN', setup: 'SETUP', error: 'REJECTED',
+}
 const toInt = (value) => Number.parseInt(value, 10)
 const freeTopicName = (cluster) => TOPIC_IDEAS.find((name) => !cluster || !K.findTopic(cluster, name)) ?? ''
 
@@ -174,9 +179,8 @@ export default function Simulator() {
   const latest = sim.current && sim.current.id === sim.log.at(-1)?.id ? sim.current : null
 
   return (
-    <div className={cx('sim')}>
-      {/* Reading the URL makes this part render in the browser only, so it sits in its own Suspense. */}
-      <Suspense fallback={null}><SetupFromUrl onSetup={loadSetup} /></Suspense>
+    <SimulatorRoot cx={cx}>
+      <SetupFromUrl onSetup={loadSetup} />
       {confirmDialog}
       {/* One card: cluster setup on top, its stats below. The page header already names the system. */}
       <Overview cluster={cluster}>
@@ -209,18 +213,7 @@ export default function Simulator() {
         )}
       </Overview>
 
-      {trying && (
-        <section className={cx('try-banner')} aria-label="What to try">
-          <div className={cx('try-text')}>
-            <p className={cx('try-title')}><span className={cx('kind', 'kind-setup')}>TRY IT</span> {trying.term}</p>
-            <p><Rich text={trying.next} /></p>
-          </div>
-          <div className={cx('try-actions')}>
-            <Link className={cx('btn', 'small')} href={`/systems/${meta.slug}/concepts/#concept-${trying.id}`}>Back to the concept</Link>
-            <button type="button" className={cx('btn', 'small')} onClick={() => setTrying(null)}>Dismiss</button>
-          </div>
-        </section>
-      )}
+      <TryBanner meta={meta} trying={trying} onDismiss={() => setTrying(null)} />
 
       <div className={cx('workspace')}>
         <Controls key={sim.session} cluster={cluster} topic={topic} actions={actions} initialTab={trying?.panel} />
@@ -230,32 +223,10 @@ export default function Simulator() {
           log={sim.log}
           tab={insightTab}
           onTab={setInsightTab}
+          kindLabels={KIND_LABELS}
           onReplay={(entry) => { setSim({ ...sim, current: { ...entry, replay: true } }); setInsightTab('explain') }}
         />
       </div>
-    </div>
+    </SimulatorRoot>
   )
-}
-
-/**
- * Loads the setup named by ?try=<concept id>, then removes the parameter so Back, Forward or a
- * reload does not replace the simulator's state again. `handled` stops a second load of the same
- * request (React runs effects twice in development).
- */
-function SetupFromUrl({ onSetup }) {
-  const id = useSearchParams().get('try')
-  const handled = useRef(null)
-  useEffect(() => {
-    if (!id) {
-      handled.current = null
-      return
-    }
-    if (handled.current === id) return
-    handled.current = id
-    onSetup(id)
-    const url = new URL(window.location.href)
-    url.searchParams.delete('try')
-    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
-  }, [id, onSetup])
-  return null
 }

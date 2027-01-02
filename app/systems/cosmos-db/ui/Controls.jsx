@@ -2,8 +2,9 @@
 
 import { useId, useRef, useState } from 'react'
 import FormDialog from '@/components/FormDialog'
+import { ListHead, SettingsButton, Tabs, Tip, useFields } from '@/components/simulator/bits'
 import * as S from '../engine/index.js'
-import { ListHead, SettingsButton, Tabs, Tip, cx, useFields } from './bits.jsx'
+import { cx } from './cx.js'
 import MultiSelect from './MultiSelect.jsx'
 
 const DEFAULT_STUDENT = '20410877'

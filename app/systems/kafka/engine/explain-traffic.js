@@ -1,19 +1,12 @@
 // Explanation for a timed run: what went in, what was read, how lag moved and why.
 // Same view shape as explain.js, plus `chart`: lag over time, one line per consumer group.
 
+import { fmtDuration, fmtInt } from '../../../../lib/format.js'
 import { trafficSummary } from './traffic.js'
 import { code, list, plural } from './explain.js'
 
-export const fmtInt = (n) => Math.round(n).toLocaleString('en-US')
+export { fmtDuration, fmtInt }
 const fmtRate = (n) => `${fmtInt(n)}/s`
-
-/** 75 -> "1 min 15 s". */
-export function fmtDuration(seconds) {
-  const s = Math.round(seconds)
-  if (s < 60) return `${s} s`
-  const m = Math.floor(s / 60)
-  return s % 60 ? `${m} min ${s % 60} s` : `${m} min`
-}
 
 const FAIL_LABEL = { offline: 'had no leader', notEnoughReplicas: 'were refused (not enough replicas)', full: 'hit the 20,000-record limit' }
 const MAX_CHART_SERIES = 4
@@ -102,7 +95,8 @@ export function explainRun(result) {
     chart: lines.length ? {
       title: 'Lag over time',
       unit: 'records',
-      series: lines.map((g) => ({ name: g.id, points: series[g.id] })),
+      series: lines.map((g) => ({ name: g.id, points: series[g.id].map((p) => ({ t: p.t, value: p.lag })) })),
+      seriesName: 'group',
       omitted: cluster.groups.filter((g) => series[g.id]?.length > 1).length - lines.length,
     } : null,
     tables: batched.length || consumers.length ? [{

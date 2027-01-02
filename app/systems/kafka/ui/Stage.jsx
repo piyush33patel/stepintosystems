@@ -4,9 +4,10 @@
 // selected one's partitions with their logs) and consumer groups. Every item is a thin row that
 // opens on click. The latest operation highlights the rows it touched.
 
-import { useState } from 'react'
+import { Badge, DataTable, FoldCard, Section, Tip, colorClass } from '@/components/simulator/bits'
+import StageTabs from '@/components/simulator/StageTabs'
 import * as K from '../engine/index.js'
-import { Badge, DataTable, FoldCard, Section, Tabs, Tip, colorClass, cx } from './bits.jsx'
+import { cx } from './cx.js'
 
 const LOG_SHOWN = 40
 const STATE_BADGE = {
@@ -82,24 +83,7 @@ const CHANGES = {
   'broker-down': ['topics', 'brokers'], 'broker-up': ['topics', 'brokers'], election: ['topics', 'brokers'],
 }
 
-/**
- * The open tab, and which other tabs the latest operation changed (they get a dot until opened).
- * A new operation keeps the open tab if it changed something there, and otherwise opens the tab it
- * did change, so its effect is always on screen.
- */
-function useStageTab(current, initial) {
-  const [view, setView] = useState({ tab: initial, changed: [], seen: null })
-  if (current && current.id !== view.seen) {
-    const changed = CHANGES[current.kind] ?? []
-    const tab = changed.length === 0 || changed.includes(view.tab) ? view.tab : changed[0]
-    setView({ tab, changed: changed.filter((t) => t !== tab), seen: current.id })
-  }
-  const onSelect = (tab) => setView((v) => ({ ...v, tab, changed: v.changed.filter((t) => t !== tab) }))
-  return [view, onSelect]
-}
-
 export function Stage({ cluster, topic, current, initialTab = 'brokers', onSelectTopic }) {
-  const [view, onSelectTab] = useStageTab(current, initialTab)
   if (!cluster) {
     return (
       <section className={cx('stage')} aria-label="Cluster">
@@ -117,26 +101,12 @@ export function Stage({ cluster, topic, current, initialTab = 'brokers', onSelec
   }
 
   const marks = highlights(current)
-  const tab = (id, name, count, content) => ({
-    id,
-    label: (
-      <>
-        {name} <span className={cx('count')}>{count}</span>
-        {view.changed.includes(id) && <span className={cx('tab-dot')} title="Changed by the latest operation"><span className={cx('sr-only')}>, changed</span></span>}
-      </>
-    ),
-    content,
-  })
   const tabs = [
-    tab('brokers', 'Brokers', cluster.brokers.length, <Brokers cluster={cluster} />),
-    tab('topics', 'Topics', cluster.topics.length, <Topics cluster={cluster} topic={topic} marks={marks} onSelectTopic={onSelectTopic} />),
-    tab('groups', 'Consumer groups', cluster.groups.length, <Groups cluster={cluster} marks={marks} />),
+    { id: 'brokers', name: 'Brokers', count: cluster.brokers.length, content: <Brokers cluster={cluster} /> },
+    { id: 'topics', name: 'Topics', count: cluster.topics.length, content: <Topics cluster={cluster} topic={topic} marks={marks} onSelectTopic={onSelectTopic} /> },
+    { id: 'groups', name: 'Consumer groups', count: cluster.groups.length, content: <Groups cluster={cluster} marks={marks} /> },
   ]
-  return (
-    <section className={cx('panel', 'stage', 'stage-panel')} aria-label="Cluster">
-      <Tabs label="Cluster" tabs={tabs} selected={view.tab} onSelect={onSelectTab} />
-    </section>
-  )
+  return <StageTabs label="Cluster" tabs={tabs} current={current} changes={CHANGES} initialTab={initialTab} />
 }
 
 function Topics({ cluster, topic, marks, onSelectTopic }) {

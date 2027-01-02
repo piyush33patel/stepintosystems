@@ -6,7 +6,7 @@
 // Backspace on an empty box removes the last chip, Esc closes.
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { cx } from './bits.jsx'
+import { cx } from './cx.js'
 
 const MAX_SHOWN = 50 // the list is a picker, not a data dump: type to narrow beyond this
 const PLACEHOLDER = 'Pick or type values'

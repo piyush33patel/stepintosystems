@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { Badge, FoldCard, Section, Tip } from '@/components/simulator/bits'
 import * as S from '../engine/index.js'
-import { Badge, cx, FoldCard, Section, Tip } from './bits.jsx'
+import { cx } from './cx.js'
 import { cardHighlights, loadRows } from './highlights.js'
 
 // Tailwind 700 shades: every one passes WCAG AA (>= 4.5:1) with white text.
