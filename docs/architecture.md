@@ -18,8 +18,10 @@ app/
       accuracy/         /systems/cosmos-db/accuracy/
       sources/          /systems/cosmos-db/sources/
 components/             UI used by every system page
+  simulator/            the parts and the look every simulator shares
 lib/
   systems.js            the list of systems
+  format.js             numbers and durations as text
   statuses.js           allowed status values
 docs/
 ```
@@ -44,9 +46,9 @@ Reading tabs (Concepts, Accuracy, Sources) are whole components in `components/D
 
 The Concepts tab's "On this tab" list is the one client part, `components/ConceptToc.jsx`. It marks the concept being read with `aria-current`. A click on an entry or a card selects that concept and keeps it selected, even near the bottom of the page where the card cannot scroll to the top. Scrolling with the wheel, touch, keys or the scrollbar then hands the selection back to the scroll position.
 
-A system can set up its simulator for each concept. Kafka does: `setups.js` lists, per concept id, the engine steps that build what the concept's "Try it" needs, what to pre-fill and what to do next. `ConceptsDoc` takes the ids as `setups` and adds `?try=<id>` to those concepts' "Open simulator" links. The simulator reads the parameter in a small component inside its own `Suspense` (so the rest still prerenders), confirms before replacing a cluster that has topics, runs the steps through `engine/setup.js` (the same engine calls and explanations as the buttons, each one logged), shows a banner with the next step, and removes the parameter with `history.replaceState` so Back or a reload does not run it again. `engine.test.js` runs every setup and checks the outcome each next step promises. Systems that pass no `setups` (Cosmos DB) keep plain links.
+A system can set up its simulator for each concept. Kafka and Redis do: `setups.js` lists, per concept id, the engine steps that build what the concept's "Try it" needs, what to pre-fill and what to do next. `ConceptsDoc` takes the ids as `setups` and adds `?try=<id>` to those concepts' "Open simulator" links. The simulator reads the parameter with `SetupFromUrl` from `components/simulator/TryIt.jsx`, which sits in its own `Suspense` (so the rest still prerenders), confirms before replacing anything you made, runs the steps through `engine/setup.js` (the same engine calls and explanations as the buttons, each one logged), shows a banner with the next step, and removes the parameter with `history.replaceState` so Back or a reload does not run it again. `engine.test.js` runs every setup and checks the outcome each next step promises. Systems that pass no `setups` (Cosmos DB) keep plain links.
 
-Confirmations use `components/ConfirmDialog.jsx`, never `window.confirm`: `const [confirm, confirmDialog] = useConfirm()`, then `if (!(await confirm({ title, message, confirmLabel, danger })))`. It is a native `<dialog>` opened with `showModal()`, so it sits above everything, makes the page behind it inert, closes on Escape or a backdrop click, and starts on Cancel. Styles are `.confirm-dialog` in `globals.css`, so both simulators share it.
+Confirmations use `components/ConfirmDialog.jsx`, never `window.confirm`: `const [confirm, confirmDialog] = useConfirm()`, then `if (!(await confirm({ title, message, confirmLabel, danger })))`. It is a native `<dialog>` opened with `showModal()`, so it sits above everything, makes the page behind it inert, closes on Escape or a backdrop click, and starts on Cancel. Styles are `.confirm-dialog` in `globals.css`, so every simulator shares it.
 
 Adding something with a few settings uses `components/FormDialog.jsx`, a form in the same kind of dialog. `onSubmit` returns an error message, which the dialog shows while staying open, or nothing. In Kafka the Produce and Consume tabs only list what is set up; producers, groups and consumers are added and edited this way, so each one takes a few short lines, with a gear next to its name for the settings. In Cosmos DB indexes are added this way, and a gear sets the course or student a bulk scenario writes to. Do not use a `Tip` inside a dialog: its bubble is rendered into `document.body`, under the dialog. Use a `<small>` line instead.
 
@@ -73,8 +75,9 @@ app/systems/cosmos-db/
     generator.js        seeded test data
     explain.js          turns results into steps, notes and tables for the UI
     engine.test.js      tests, run by npm test
-  ui/                   React components and one CSS module
+  ui/                   React components and the CSS only this system needs
     Simulator.jsx       state and actions; the only component the page imports
+    cx.js               class names: the shared look plus this system's own
 ```
 
 The tab pages stay server components. `layout.jsx` hands `ui/Simulator.jsx` (a client component) to `SystemLayout`; `concepts/page.jsx` reads `concepts.js`, `accuracy/page.jsx` reads `rules.js`, and both link to `sources.js`.
@@ -100,13 +103,22 @@ Each concept in `concepts.js` also names its sources. A statement the checked do
 
 ## Simulators share one layout
 
-Every simulator has the same frame: a setup card with stats on top, then a workspace of three columns: operations in tabs, the stage, and the "What just happened" and "Log" tabs. Explanations have the same shape everywhere (`{ title, steps, notes, tables }`, shown under a kind label), and the log replays them, newest first. Each system keeps its own copy of `ui/bits.jsx` and of the shared sections of its CSS module; the Kafka module says which rules are shared. See decision 15.
+Every simulator has the same frame: a setup card with stats on top, then a workspace of three columns: operations in tabs, the stage, and the "What just happened" and "Log" tabs. Explanations have the same shape everywhere (`{ title, steps, notes, tables }`, shown under a kind label), and the log replays them, newest first. See decision 15.
 
-On the stage, every broker, partition and consumer group in Kafka and every physical partition in Cosmos DB is a thin row (`FoldCard` in `ui/bits.jsx`, a native `<details>`) that shows its key facts and opens for the rest, which is rendered only while open. All rows start closed, a section's title folds the whole section, and its "Expand all" button opens or closes every row in it. Text that tells the reader to look inside a row should say to open it first.
+What they share is in `components/simulator/` (decision 17):
 
-Kafka's stage has a tab each for brokers, topics and consumer groups, so its sections have no titles. An operation keeps the open tab if it changed something there and otherwise opens the tab it did change (`CHANGES` in `ui/Stage.jsx`); other changed tabs get a dot until opened. A concept setup picks its tab with `stage`. Cosmos DB has one kind of row, so it needs no tabs.
+- `bits.jsx`: the small parts (`Tabs`, `Tip`, `Badge`, `DataTable`, `Section`, `FoldCard` and so on), `SimulatorRoot`, and `makeCx`.
+- `simulator.module.css`: the shared look. A system's own `ui/simulator.module.css` holds only what it adds or changes.
+- `Insight.jsx`: the "What just happened" and "Log" tabs. Cosmos DB has its own, because it also shows costs.
+- `StageTabs.jsx`, `LineChart.jsx` and `TryIt.jsx`: a stage with tabs, the chart of a timed run, and concept setups.
 
-Text sizes follow one scale in both simulators: section titles 1.05 to 1.1rem, names 0.86 to 0.9rem, numbers 0.95 to 1.15rem, labels and facts 0.7 to 0.78rem, with no all-caps labels except the operation kind ("BROKER DOWN"). Buttons come in three sizes: `.btn`, `.btn.small` in the controls panel, and `.btn.mini` for stopping or removing something.
+`makeCx(styles)` in a system's `ui/cx.js` makes its `cx`. `cx('card')` gives the class from the shared module and the one from the system's module, if it has one. The system's CSS loads after the shared CSS, so for rules with the same specificity the system wins. Shared parts get the same `cx` through `SimulatorRoot`.
+
+On the stage, every broker, partition and consumer group in Kafka, every node and key in Redis, and every physical partition in Cosmos DB is a thin row (`FoldCard`, a native `<details>`) that shows its key facts and opens for the rest, which is rendered only while open. All rows start closed, a section's title folds the whole section, and its "Expand all" button opens or closes every row in it. Text that tells the reader to look inside a row should say to open it first.
+
+Kafka's stage has a tab each for brokers, topics and consumer groups, and Redis's for nodes and keys, so their sections have no titles. An operation keeps the open tab if it changed something there and otherwise opens the tab it did change (`CHANGES` in `ui/Stage.jsx`); other changed tabs get a dot until opened. A concept setup picks its tab with `stage`. Cosmos DB has one kind of row, so it needs no tabs.
+
+Text sizes follow one scale in every simulator: section titles 1.05 to 1.1rem, names 0.86 to 0.9rem, numbers 0.95 to 1.15rem, labels and facts 0.7 to 0.78rem, with no all-caps labels except the operation kind ("BROKER DOWN"). Buttons come in three sizes: `.btn`, `.btn.small` in the controls panel, and `.btn.mini` for stopping or removing something.
 
 ### How the Kafka engine works
 
@@ -115,6 +127,21 @@ Kafka's engine never changes a cluster: each operation returns `{ ok, cluster, .
 A partition's log is `{ records, length }`. Logs only grow, so every saved state shares one records array and sees only its first `length` records; appending to the newest state pushes onto that array, and appending to an older one copies it first (decision 16). Read records with `readLog`, never `log.records` directly.
 
 Rates and batch sizes change with `configureProducer`, `configureConsumer` and `configureGroup`. The UI applies them without a log entry, as Cosmos DB does with its cost settings.
+
+### How the Redis engine works
+
+Redis's engine is immutable from the outside, like Kafka's: each operation returns `{ ok, state, ... }` or `{ ok: false, error }`. Inside an operation, `begin(state)` makes a working copy that the helpers change in place, and `finish` turns it into the new state. Entries (a key's value, expiry and usage) are never changed, only replaced, so states, replicas and snapshots share them.
+
+- `slots.js`: CRC16, hash tags, sharing out the 16384 slots.
+- `store.js`: one server's keys, their size, expiry, the LFU counter, and picking a key to evict.
+- `cluster.js`: servers, replication with offsets and a backlog, RDB and AOF, crashes, failover and resharding. Its header describes the state.
+- `commands.js`: a table with every command (type, arity, keys, cost, what it does) and running one on a server. Add a command here; the command line and the explanations pick it up.
+- `client.js`: the command line. It finds the slot, asks a node, and follows `MOVED`, with a slot map that can be out of date.
+- `load.js`: writing many keys, and timed runs with cache traffic, expiry, save points and failover.
+- `explain.js`, `explain-cluster.js` and `explain-load.js`: results into views. A command's view also has `cli`, which the UI shows as a redis-cli window.
+- `setup.js`: runs the steps of a concept's setup.
+
+Randomness (eviction samples, the LFU counter, background expiry, traffic) comes from a seed in the state, so the same steps always give the same result. Time moves only in runs. Log entries keep their explanation but not the state (decision 18).
 
 ## The first design, kept for reference
 

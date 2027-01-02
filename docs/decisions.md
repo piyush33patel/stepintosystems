@@ -92,7 +92,7 @@ A cluster is small (brokers, topics, partitions and their replicas), so copying 
 
 The Concepts and Accuracy tabs were copied into Kafka from Cosmos DB, which would let them drift apart. They are now `ConceptsDoc` and `AccuracyDoc` in `components/DocParts.jsx`, beside `SourcesDoc`, and each system's page only passes in its data. The rendered Cosmos DB pages did not change.
 
-Simulators follow one layout too: setup card, then operations | stage | "What just happened" and "Log" tabs, with the same explanation shape and log behaviour. For now each simulator keeps its own copy of `bits.jsx` and of the shared CSS sections, because moving them out would change Cosmos DB's simulator code with nothing visible to gain. Once a third simulator needs them, move them to a shared folder (decision 4).
+Simulators follow one layout too: setup card, then operations | stage | "What just happened" and "Log" tabs, with the same explanation shape and log behaviour. For now each simulator keeps its own copy of `bits.jsx` and of the shared CSS sections, because moving them out would change Cosmos DB's simulator code with nothing visible to gain. Once a third simulator needs them, move them to a shared folder (decision 4). Done with Redis, see decision 17.
 
 ## 16. Kafka logs are append-only and shared between saved states (2026-12-26)
 
@@ -102,3 +102,18 @@ A log is now `{ records, length }`. Because a log only grows, all saved states o
 
 Settings such as rates and batch sizes are applied without a log entry, like the Cosmos DB cost settings, so typing a number does not flood the log.
 
+## 17. Simulators share their UI parts (2027-01-02)
+
+Redis is the third simulator, so the copies of `bits.jsx` and the shared CSS sections moved to `components/simulator/`, as decision 15 planned. Kafka's explanation panel, chart, stage tabs and concept banner moved there too, because Redis uses them unchanged. Screenshots of the Cosmos DB and Kafka simulators before and after are the same.
+
+A system changes the shared look by using the same class name in its own CSS module. A single shared stylesheet with no way to override was considered, but the systems differ in small ways (the number of stats, for example). Cosmos DB keeps its own explanation panel, because it also shows request costs.
+
+## 18. Redis: real commands, one engine for a server and a cluster (2027-01-02)
+
+You type real Redis commands and see what redis-cli would print, because the commands are what people use and look up. About 45 commands are supported, for strings, hashes, lists, sets, sorted sets and expiry.
+
+A single server and a cluster are the same engine, with one or several shards. Two masters are not offered, because a cluster needs at least three.
+
+Time only moves when you run it. That makes it possible to crash a server before the last second of writes reaches the disk, or to restart a master before its replica takes over. Lost writes need a gap between master and replica, which you open by cutting a replica off.
+
+The engine is immutable (decision 14), but log entries do not keep the state. With up to 20,000 keys, 200 saved states could take hundreds of megabytes. Stepping backwards would need a shorter history or a way to share more between states.

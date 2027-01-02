@@ -10,6 +10,8 @@
 - Kafka simulator, first version: brokers, topics, partitions and replication factor; producers with keys and `acks`; consumer groups with range, round-robin and cooperative-sticky assignment, rebalancing, polling, commits and lag; broker failure with ISR and leader election, `min.insync.replicas`, offline partitions and preferred leader election; producer and consumer crashes, including session timeouts and records delivered again. Immutable engine (decision 14) with tests.
 - Reading tabs shared by every system, and the Kafka simulator laid out like Cosmos DB's (decision 15).
 - Kafka consumption rates: per-consumer processing rate and `max.poll.records`, per-producer send rate, and timed runs (10 s, 1 min, 10 min) with a lag-over-time chart, bottleneck notes, `max.poll.interval.ms` removals and rebalance storms, and session timeouts during runs. Fifteen concepts.
+- Redis simulator, first version: a redis-cli line with about 45 commands, expiry, `maxmemory` with every eviction policy, cache traffic with a hit ratio chart, RDB and AOF, replication with partial and full resync, `WAIT`, and Redis Cluster with hash slots, `MOVED`, failover and resharding. Twenty concepts, each with a setup. Rules checked against the official docs.
+- Shared simulator UI in `components/simulator/` (decision 17).
 
 ## Next: Cosmos DB, finishing version one
 
@@ -29,7 +31,12 @@
 3. Choose the next concepts (log retention and compaction, idempotent producer, adding partitions or brokers, rack awareness, the `acks=1` loss window) and build them.
 4. Set the status to Ready.
 
+## Redis, version one
+
+1. Review the simulator in use and fix what feels wrong or unclear.
+2. Choose the next concepts (transactions and Lua, pub/sub and streams, reading from replicas, Sentinel, network partitions) and build them.
+3. Set the status to Ready.
+
 ## When it is needed
 
 - Search and filtering on the home page, once the list is hard to scan.
-- Shared simulator UI (`bits.jsx` and the shared CSS sections), once a third simulator needs them (decision 15).

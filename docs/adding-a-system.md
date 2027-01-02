@@ -16,7 +16,7 @@ Use `app/systems/cosmos-db/` as the example.
 
 1. Write down the rules you want to show, each with its source. Mark the rest as assumptions.
 2. Build `engine/` and test each rule.
-3. Build `ui/` on top of it, with the same layout as the other simulators: a setup card with stats on top, then a workspace of operations (tabs) | stage | "What just happened" and "Log" tabs. Start from the shared sections of an existing simulator's CSS module and `bits.jsx`, and give explanations the same shape: `{ title, steps, notes, tables }`.
-4. Write `concepts.js`: the ideas the simulator shows, each with sources and where to try it. Optionally add `setups.js`, so "Open simulator" sets up each concept (see Kafka and docs/architecture.md).
+3. Build `ui/` on top of it, with the same layout as the other simulators: a setup card with stats on top, then a workspace of operations (tabs) | stage | "What just happened" and "Log" tabs. Build it from the parts in `components/simulator/`, put only what is new in the system's own CSS module, and give explanations the same shape: `{ title, steps, notes, tables }`. Redis is the example that uses all the shared parts.
+4. Write `concepts.js`: the ideas the simulator shows, each with sources and where to try it. Optionally add `setups.js`, so "Open simulator" sets up each concept (see Kafka, Redis and docs/architecture.md).
 5. List what the docs support and where the simulator simplifies in `rules.js`, then set the status to `ready`.
 6. Update the roadmap, and the decisions if you made any.

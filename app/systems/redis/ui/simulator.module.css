@@ -1,0 +1,62 @@
+/* What Redis adds to the look shared by every simulator (components/simulator/simulator.module.css).
+   cx in cx.js gives each element both files' class names. */
+
+.stat-chips { grid-template-columns: repeat(7, auto); }
+@media (max-width: 640px) { .stat-chips { grid-template-columns: repeat(3, auto); } }
+.card { --seg: var(--tone, var(--brand)); }
+.card .pid { white-space: nowrap; }
+.keys .pid { min-width: 0; white-space: normal; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.8rem; }
+
+/* Slot bar: one segment for each run of slots, in the colour of the shard that owns them. */
+.hash-seg { background: var(--tone); color: var(--surface); }
+.hash-seg.unserved { background-image: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.35) 0 4px, transparent 4px 9px); box-shadow: inset 0 0 0 3px var(--bad); }
+
+/* Command line: the field, and examples that fill it. */
+.cli-field { position: relative; display: block; }
+.cli-field::before { content: ">"; position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-weight: 700; color: var(--brand); }
+.sim .cli-field input { padding-left: 26px; font-family: var(--mono); font-size: 0.8rem; }
+.example-types { display: flex; flex-wrap: wrap; gap: 4px; }
+.sim .example-types .toggle { min-height: 26px; padding: 2px 9px; font-size: 0.72rem; }
+.examples { display: grid; gap: 4px; }
+.example {
+  font-family: var(--mono); font-size: 0.72rem; text-align: left; cursor: pointer; min-height: 28px; padding: 4px 9px; overflow-wrap: anywhere;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink-2);
+}
+.example:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+
+/* What redis-cli prints, above the explanation of a command. */
+.console {
+  margin: 0 0 12px; padding: 9px 12px; max-height: 240px; overflow: auto; border-radius: var(--radius); border: 1px solid light-dark(transparent, var(--line));
+  background: light-dark(#17201d, #0d1210); color: #dfe7e3; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.sim .console { font-size: 0.75rem; }
+.console span { display: block; }
+.console .prompt { display: inline; color: #93a39c; }
+.console .redirect { color: #e8b65f; }
+.console .failed { color: #f87171; }
+
+/* Four run buttons, two by two. */
+.run-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Two or more short fields beside each other. */
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; align-items: end; }
+.sim .fields label, .sim .preset-card > label { margin-bottom: 0; }
+.sim .shard-name { margin: 10px 0 4px; font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+.shard-name + .client-list { margin-top: 0; }
+
+/* A node's details: as many label-value pairs beside each other as fit. */
+.details { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 20px; margin: 0; }
+.details dt { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+.details dd { margin: 0; font-size: 0.8rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* Keys tab: the filter, and the memory bar of a node. */
+.sim .key-filter { width: 180px; min-height: 30px; padding: 3px 10px; font-size: 0.8rem; }
+.memory { margin-bottom: 10px; }
+.hot span { background: var(--bad); }
+
+/* Kind labels for Redis operations. */
+.kind-command, .kind-fill { background: var(--good-soft); color: var(--good); }
+.kind-start, .kind-grow, .kind-reshard, .kind-config, .kind-promote { background: var(--new-soft); color: var(--new); }
+.kind-restart, .kind-run, .kind-save { background: var(--info-soft); color: var(--info); }
+.kind-link { background: var(--warn-soft); color: var(--warn); }
+.kind-crash { background: var(--bad-soft); color: var(--bad); }
